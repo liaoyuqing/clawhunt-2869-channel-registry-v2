@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import ActorAccount, Channel, ChannelAuditLog
-from tests.fixtures.uscc_cases import FROZEN_CASES
+from tests.fixtures.uscc_cases import EDGE_CASES, FROZEN_CASES
 
 POSITIVE = [c for c in FROZEN_CASES if c[2] == 201]
 NEGATIVE = [c for c in FROZEN_CASES if c[2] == 422]
@@ -24,24 +24,16 @@ def test_apply_accepts_valid_uscc(manager, application_payload, label, uscc, sta
 
 @pytest.mark.parametrize("label,uscc,status,expected,provided,derived_from,rule", NEGATIVE)
 def test_apply_rejects_bad_check_digit_with_422(manager, application_payload, label, uscc, status, expected, provided, derived_from, rule) -> None:
+    assert rule == "check_digit"
+    assert len(uscc) == 18 and uscc[:17] == derived_from[:17]
+    assert uscc[17] != expected
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=uscc))
     assert response.status_code == status, (label, response.text)
-    detail = response.json()["detail"]
-    assert detail[0]["loc"][-1] == "uscc"
-    if rule == "check_digit_replacement":
-        assert offered_check(uscc) != expected
-        assert f"expected {expected}" in detail[0]["msg"]
-    elif rule == "charset_outside":
-        assert "Z" in uscc
-        assert "outside GB 32100-2016 charset" in detail[0]["msg"]
-    else:
-        assert len(uscc) == 17
-        assert "exactly 18" in detail[0]["msg"]
-    assert uscc != derived_from
+    detail = response.json()["detail"][0]
+    assert detail["loc"][-1] == "uscc"
+    assert detail["type"] == "value_error"
+    assert f"expected {expected}" in detail["msg"]
 
-
-def offered_check(uscc: str) -> str:
-    return uscc[17]
 
 
 def test_frozen_fixture_is_static() -> None:
@@ -50,16 +42,22 @@ def test_frozen_fixture_is_static() -> None:
         "FQCEW659BPQD60FWTD",
         "EJ7BG7FWWUHF6PL71K",
         "225QH3F09MN07MUPJ8",
-        "FQCEW6Z9BPQD60FWTD",
-        "EJ7BG7FWWUHF6PL71",
+        "FQCEW659BPQD60FWTF",
+        "EJ7BG7FWWUHF6PL71N",
     ]
+    assert {c[6] for c in NEGATIVE} == {"check_digit"}
 
 
-def test_apply_rejects_short_and_bad_charset(manager, application_payload) -> None:
-    good = POSITIVE[0][1]
-    for bad in (good[:17], good[:17] + "#", good[:17] + "O"):
+def test_apply_handles_robustness_edges(manager, application_payload) -> None:
+    for label, bad, expected_status, rule in EDGE_CASES:
         response = manager.post("/api/ref/channels/apply", application_payload(uscc=bad))
-        assert response.status_code == 422, (bad, response.text)
+        assert response.status_code == expected_status, (label, response.text)
+        if rule == "charset_outside":
+            assert "outside GB 32100-2016" in response.json()["detail"][0]["msg"]
+        elif rule == "truncated_17":
+            assert "exactly 18" in response.json()["detail"][0]["msg"]
+        else:
+            assert response.json()["uscc"] == bad.strip().upper()
 
 
 def test_duplicate_uscc_conflicts(manager, application_payload) -> None:

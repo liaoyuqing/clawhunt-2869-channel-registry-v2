@@ -3,10 +3,16 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from .api import admin_channels, ref_channels
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+
+from .db import get_engine
 from .redaction import redact_headers
+from .models import ActorNonce
+from .security import ReplayResponse
 from .services.errors import DomainError
 
 logger = logging.getLogger("app.request")
@@ -24,6 +30,25 @@ def create_app() -> FastAPI:
         # Redact first: a secret must not be formatted even if logging later fails.
         safe = redact_headers(request.headers)
         response = await call_next(request)
+        signature = getattr(request.state, "replay_signature", None)
+        if request.method == "POST" and signature is not None:
+            body = b"".join([chunk async for chunk in response.body_iterator])
+            with Session(getattr(request.state, "replay_bind", get_engine())) as replay_session:
+                replay_session.execute(
+                    update(ActorNonce)
+                    .where(ActorNonce.signature == signature)
+                    .values(
+                        response_status=response.status_code,
+                        response_body=body.decode("utf-8", "replace"),
+                    )
+                )
+                replay_session.commit()
+            response = Response(
+                content=body,
+                status_code=response.status_code,
+                headers=dict(response.headers),
+                media_type=response.media_type,
+            )
         logger.info(
             "request method=%s path=%s status=%s actor_id=%s key_id=%s",
             request.method,
@@ -33,6 +58,10 @@ def create_app() -> FastAPI:
             safe.get("x-actor-key-id"),
         )
         return response
+
+    @app.exception_handler(ReplayResponse)
+    async def _replayed(request: Request, exc: ReplayResponse) -> Response:
+        return Response(content=exc.body, status_code=exc.status_code, media_type="application/json")
 
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:

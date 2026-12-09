@@ -9,7 +9,7 @@ from app.uscc import USCC_CHECK_CHARS, check_digit
 
 # Fixed seed so every run regenerates the same three valid codes and mutations.
 SEED = 20260909
-MUTATION_RULES = ("check_digit_replacement", "charset_outside", "truncated_17")
+MUTATION_RULES = ("check_digit",)
 
 
 def make_valid(rng: random.Random) -> str:
@@ -18,31 +18,15 @@ def make_valid(rng: random.Random) -> str:
 
 
 def _derive(parent: str, index: int) -> dict[str, str]:
-    if index == 0:
-        expected = parent[17]
-        provided = USCC_CHECK_CHARS[(USCC_CHECK_CHARS.index(expected) + 1) % len(USCC_CHECK_CHARS)]
-        return {
-            "uscc": parent[:17] + provided,
-            "expected": expected,
-            "provided": provided,
-            "position": "18",
-            "mutation_rule": MUTATION_RULES[0],
-        }
-    if index == 1:
-        position = 6
-        return {
-            "uscc": parent[:position] + "Z" + parent[position + 1:],
-            "expected": parent[17],
-            "provided": "Z",
-            "position": str(position + 1),
-            "mutation_rule": MUTATION_RULES[1],
-        }
+    """Derive an AC1 negative: same 17 body chars, a different valid check char."""
+    expected = parent[17]
+    provided = USCC_CHECK_CHARS[(USCC_CHECK_CHARS.index(expected) + index + 1) % len(USCC_CHECK_CHARS)]
     return {
-        "uscc": parent[:17],
-        "expected": parent[17],
-        "provided": "",
-        "position": "18 (missing)",
-        "mutation_rule": MUTATION_RULES[2],
+        "uscc": parent[:17] + provided,
+        "expected": expected,
+        "provided": provided,
+        "position": "18",
+        "mutation_rule": MUTATION_RULES[0],
     }
 
 

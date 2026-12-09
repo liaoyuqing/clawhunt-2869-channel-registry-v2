@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models import ActorAccount, ActorKey
+from .models import ActorAccount, ActorKey, ActorNonce
 
 ROLE_CHANNEL_MANAGER = "channel_manager"
 ROLE_STAFF = "staff"
@@ -61,6 +61,14 @@ def build_signature(
 
 def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+
+
+class ReplayResponse(Exception):
+    """Stored response for an idempotent retry of the same POST."""
+
+    def __init__(self, status_code: int, body: bytes) -> None:
+        self.status_code = status_code
+        self.body = body
 
 
 async def current_actor(
@@ -115,16 +123,32 @@ async def current_actor(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="actor role header does not match the server-side record",
         )
-    # Single-use signatures: the same bytes may not be replayed inside the window.
+    body_hash = body_sha256(raw)
+    request.state.replay_signature = x_actor_sig
+    request.state.replay_bind = session.get_bind()
+    existing = session.scalar(
+        select(ActorNonce).where(
+            ActorNonce.actor_id == account.actor_id,
+            ActorNonce.nonce == x_actor_nonce,
+        )
+    )
+    if existing is not None:
+        if existing.body_hash != body_hash:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="REPLAYED_SIGNATURE")
+        if existing.response_status is not None and existing.response_body is not None:
+            raise ReplayResponse(existing.response_status, existing.response_body.encode())
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="REPLAYED_SIGNATURE")
     inserted = session.execute(
         text(
-            "INSERT INTO ref_actor_nonce (signature, actor_id, seen_at) "
-            "VALUES (:signature, :actor_id, :seen_at) "
+            "INSERT INTO ref_actor_nonce (signature, actor_id, nonce, body_hash, seen_at) "
+            "VALUES (:signature, :actor_id, :nonce, :body_hash, :seen_at) "
             "ON CONFLICT (signature) DO NOTHING"
         ),
         {
             "signature": x_actor_sig,
             "actor_id": account.actor_id,
+            "nonce": x_actor_nonce,
+            "body_hash": body_hash,
             "seen_at": datetime.now(timezone.utc),
         },
     )

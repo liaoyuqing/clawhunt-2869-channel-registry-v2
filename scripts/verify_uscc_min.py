@@ -7,8 +7,8 @@ CASES = (
     ("positive-2", "FQCEW659BPQD60FWTD", 201),
     ("positive-3", "EJ7BG7FWWUHF6PL71K", 201),
     ("negative-1", "225QH3F09MN07MUPJ8", 422),
-    ("negative-2", "FQCEW6Z9BPQD60FWTD", 422),
-    ("negative-3", "EJ7BG7FWWUHF6PL71", 422),
+    ("negative-2", "FQCEW659BPQD60FWTF", 422),
+    ("negative-3", "EJ7BG7FWWUHF6PL71N", 422),
 )
 
 def check(body):

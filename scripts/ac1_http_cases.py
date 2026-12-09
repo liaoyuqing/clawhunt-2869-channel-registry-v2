@@ -136,12 +136,10 @@ def main(argv: list[str] | None = None) -> int:
                     if problem.get("loc", [])[-1:] != ["uscc"]:
                         ok = False
                     msg = problem.get("msg", "")
-                    if row.get("mutation_rule") == "check_digit_replacement":
+                    if row.get("mutation_rule") == "check_digit":
                         ok = ok and "check digit mismatch" in msg
-                    elif row.get("mutation_rule") == "charset_outside":
-                        ok = ok and "outside GB 32100-2016 charset" in msg
                     else:
-                        ok = ok and "exactly 18" in msg
+                        ok = False
         for index, (code, expected) in enumerate(PUBLIC_CASES, start=1):
             response = post_case(client, payload(code, 100 + index))
             lines.append(

@@ -61,14 +61,17 @@ def test_purge_removes_only_expired_nonces(session, actors) -> None:
         [
             ActorNonce(
                 signature=secrets.token_hex(32), actor_id="staff-1001",
+                nonce=secrets.token_hex(8), body_hash=secrets.token_hex(32),
                 seen_at=moment - timedelta(seconds=601),
             ),
             ActorNonce(
                 signature=secrets.token_hex(32), actor_id="staff-1001",
+                nonce=secrets.token_hex(8), body_hash=secrets.token_hex(32),
                 seen_at=moment - timedelta(seconds=60),
             ),
             ActorNonce(
                 signature=secrets.token_hex(32), actor_id="staff-1001",
+                nonce=secrets.token_hex(8), body_hash=secrets.token_hex(32),
                 seen_at=moment,
             ),
         ]

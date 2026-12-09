@@ -9,6 +9,7 @@ refuses to run when the variable is missing, so no default key can leak in.
 
 import argparse
 import json
+import re
 import os
 import sys
 import uuid
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.models import ActorAccount, ActorKey  # noqa: E402
 
 ROLES = {"channel_manager", "staff", "org_admin"}
+HEX_SECRET = re.compile(r"^[0-9a-fA-F]{32,}$")
 
 
 def parse_keys(raw: str | None) -> dict[str, dict[str, str]]:
@@ -40,8 +42,10 @@ def parse_keys(raw: str | None) -> dict[str, dict[str, str]]:
             role, secret = value.get("role", "staff"), value.get("secret", "")
         if role not in ROLES:
             raise SystemExit(f"unsupported role for {actor_id}: {role}")
-        if len(secret) < 16:
-            raise SystemExit(f"secret for {actor_id} is shorter than 16 characters")
+        if not HEX_SECRET.match(secret):
+            raise SystemExit(f"secret for {actor_id} must be at least 32 hex characters")
+        if set(secret.lower()) == {"0"}:
+            raise SystemExit(f"secret for {actor_id} is a placeholder (all zeroes)")
         keys[actor_id] = {"role": role, "secret": secret}
     if not keys:
         raise SystemExit("APP_ACTOR_KEYS is empty")

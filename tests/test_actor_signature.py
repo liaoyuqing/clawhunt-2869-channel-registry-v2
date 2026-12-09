@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 import time
 
 from app.models import Channel
@@ -83,15 +84,15 @@ def test_staff_role_in_headers_cannot_escalate(make_channel, staff) -> None:
     )
     assert response.status_code == 403
 
-def test_replayed_signature_is_409(manager, application_payload) -> None:
+def test_identical_retry_returns_the_original_response(manager, application_payload) -> None:
     payload = application_payload()
     body = manager._body(payload)
     headers = manager.headers("POST", "/api/ref/channels/apply", body, timestamp=int(time.time()))
     first = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
     assert first.status_code == 201, first.text
     second = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
-    assert second.status_code == 409
-    assert second.json()["detail"] == "REPLAYED_SIGNATURE"
+    assert second.status_code == 201, second.text
+    assert second.json() == first.json()
 
 
 def test_omitting_role_header_keeps_server_side_role(manager, make_channel) -> None:
@@ -159,3 +160,29 @@ def test_request_log_never_contains_secret(manager, caplog) -> None:
     assert manager.signing_secret not in logged
     assert manager.actor_id in logged
     assert manager.key_id in logged
+
+def test_same_nonce_and_body_returns_the_first_response(manager, application_payload) -> None:
+    path = "/api/ref/channels/apply"
+    payload = application_payload()
+    body = manager._body(payload)
+    headers = manager.headers("POST", path, body, nonce="retry-" + secrets.token_hex(8))
+    first = manager._client.post(path, content=body, headers=headers)
+    second = manager._client.post(path, content=body, headers=headers)
+    assert first.status_code == 201, first.text
+    assert second.status_code == 201, second.text
+    assert second.json() == first.json()
+
+
+def test_same_nonce_with_a_different_body_is_409(manager, application_payload) -> None:
+    path = "/api/ref/channels/apply"
+    nonce = "diff-" + secrets.token_hex(8)
+    first_payload = application_payload()
+    first_body = manager._body(first_payload)
+    first_headers = manager.headers("POST", path, first_body, nonce=nonce)
+    assert manager._client.post(path, content=first_body, headers=first_headers).status_code == 201
+    second_payload = application_payload(name="另一个虚构渠道服务社")
+    second_body = manager._body(second_payload)
+    second_headers = manager.headers("POST", path, second_body, nonce=nonce)
+    response = manager._client.post(path, content=second_body, headers=second_headers)
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"] == "REPLAYED_SIGNATURE"

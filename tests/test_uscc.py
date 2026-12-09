@@ -21,14 +21,11 @@ def test_three_valid_codes_pass(code: str) -> None:
 
 @pytest.mark.parametrize("row", CASES["negative_detail"])
 def test_three_bad_check_digits_rejected(row: dict[str, str]) -> None:
-    expected_message = {
-        "check_digit_replacement": "check digit mismatch",
-        "charset_outside": "outside GB 32100-2016 charset",
-        "truncated_17": "exactly 18",
-    }[row["mutation_rule"]]
-    with pytest.raises(UsccError) as caught:
+    assert row["mutation_rule"] == "check_digit"
+    assert row["uscc"][:17] == row["derived_from"][:17]
+    assert row["uscc"][17] != row["expected"]
+    with pytest.raises(UsccError, match="check digit mismatch"):
         validate_uscc(row["uscc"])
-    assert expected_message in str(caught.value)
     assert validate_uscc(row["derived_from"]) == row["derived_from"]
 
 

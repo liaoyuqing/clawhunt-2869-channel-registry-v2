@@ -165,12 +165,17 @@ class ActorKey(Base):
 
 
 class ActorNonce(Base):
-    """Single-use signatures: replaying a captured request returns 409."""
+    """Idempotency record: same nonce+body replays the stored response."""
 
     __tablename__ = "ref_actor_nonce"
+    __table_args__ = (Index("ix_ref_actor_nonce_actor_nonce", "actor_id", "nonce"),)
 
     signature: Mapped[str] = mapped_column(String(64), primary_key=True)
     actor_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    nonce: Mapped[str] = mapped_column(String(64), nullable=False)
+    body_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    response_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    response_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

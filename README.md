@@ -42,7 +42,8 @@ migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
-tests/                        91 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
+migrations/versions/0007_nonce_idempotency.py
+tests/                        110 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
@@ -61,7 +62,7 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0006，不需要 Docker、Redis。
+Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0007，不需要 Docker、Redis。
 `requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
@@ -87,7 +88,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0006；预期输出 `Running upgrade 0005_agreement_version -> 0006_audit_request_id`，
+迁移链为 0001 -> 0007；预期输出 `Running upgrade 0006_audit_request_id -> 0007_nonce_idempotency`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -106,7 +107,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，91 条）：
+测试三种跑法（均 EXIT=0，110 条）：
 
 ```
 python -m pytest tests -q
@@ -127,7 +128,7 @@ python -m pytest tests -q
 
 AC1 的 6 个码来自 `tests/fixtures/uscc_cases.py` 的静态夹具（含 expected_status），
 `tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
-3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（校验位替换、字符集外 Z、截断 17 位），
+3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：只改第 18 位为另一合法字符）；字符集外 Z、17 位截断、小写、首尾空格是单独的边界用例，不属于 AC1 反例，
 生成脚本只用于说明夹具来源并复现。
 `pytest.ini` 已关闭缓存目录，仓库不留 `__pycache__` 与 `.pytest_cache`。
 
@@ -214,7 +215,7 @@ python -m app.tasks.expiry_worker --once
   不带该头时 channel_manager 仍可审核，staff 仍然 403。
 - 审计记录 `ref_channel_audit_log` 含 actor_id、actor_role、action、from_status、to_status、reason、
   request_id 与 occurred_at；request_id 来自网关透传的 `X-Request-Id`（缺省为空）。
-- 每个签名一次性：校验通过后写入 `ref_actor_nonce`，同一签名再次出现返回 409 `REPLAYED_SIGNATURE`；
+- nonce 幂等：同一 actor + nonce + body_sha256 重试返回首次响应（200/201），同一 nonce 换 body 返回 409 `REPLAYED_SIGNATURE`；签名仍一次性写入 `ref_actor_nonce`；
   `python scripts/purge_nonces.py` 删除超过 2×300 秒的 nonce，返回删除条数，建议 cron 每 10 分钟一次。
 - 轮换：`python scripts/rotate_actor_key.py --actor X` 生成新 key 并把旧 key 置 retired；
   手工构造请求用 `python scripts/sign_request.py`（密钥走 APP_ACTOR_SECRET）。
@@ -236,14 +237,14 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：91 passed（SQLite 内存库）
-- pytest-pg16.log：91 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：110 passed（SQLite 内存库）
+- pytest-pg16.log：110 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：静态夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
 - core-kernel.log：状态机/到期/RBAC 内核 3 正 1 反输出
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
-- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006
+- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006、0007
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束
 - http-smoke.log：运行中实例的健康检查、201 与 422
 - ac-states.log：逐条 AC 的期望值与实测值（制表符分隔）
