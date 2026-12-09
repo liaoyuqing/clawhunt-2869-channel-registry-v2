@@ -53,12 +53,28 @@ def generate_cases(seed: int = SEED, limit: int = 100000) -> dict[str, Any]:
         row["derived_from"] = parent
         negatives.append(row["uscc"])
         details.append(row)
+    frozen: list[tuple[str, str, int, str, str, str, str]] = []
+    for index, code in enumerate(positives, start=1):
+        frozen.append((f"positive-{index}", code, 201, code[17], code[17], "-", "none"))
+    for index, row in enumerate(details, start=1):
+        frozen.append(
+            (
+                f"negative-{index}",
+                row["uscc"],
+                422,
+                row["expected"],
+                row["provided"],
+                row["derived_from"],
+                row["mutation_rule"],
+            )
+        )
     return {
         "seed": seed,
         "examined": examined,
         "positive": positives,
         "negative": negatives,
         "negative_detail": details,
+        "frozen": tuple(frozen),
         "generated_total": len(positives) + len(negatives),
     }
 

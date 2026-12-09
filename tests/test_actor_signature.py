@@ -92,7 +92,39 @@ def test_identical_retry_returns_the_original_response(manager, application_payl
     assert first.status_code == 201, first.text
     second = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
     assert second.status_code == 201, second.text
+    assert second.headers["X-Idempotent-Replay"] == "true"
     assert second.json() == first.json()
+
+
+def test_non_2xx_response_is_not_replayed(manager, application_payload) -> None:
+    payload = application_payload(uscc="225QH3F09MN07MUPJ8")
+    body = manager._body(payload)
+    headers = manager.headers(
+        "POST", "/api/ref/channels/apply", body, nonce=secrets.token_hex(16)
+    )
+    first = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
+    assert first.status_code == 422, first.text
+    second = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
+    assert second.status_code == 409, second.text
+    assert "replayed_status=422" in second.json()["detail"]
+
+
+def test_failed_request_with_new_nonce_is_processed_again(manager, application_payload) -> None:
+    payload = application_payload(uscc="225QH3F09MN07MUPJ8")
+    body = manager._body(payload)
+    first_headers = manager.headers(
+        "POST", "/api/ref/channels/apply", body, nonce=secrets.token_hex(16)
+    )
+    second_headers = manager.headers(
+        "POST", "/api/ref/channels/apply", body, nonce=secrets.token_hex(16)
+    )
+    assert manager._client.post(
+        "/api/ref/channels/apply", content=body, headers=first_headers
+    ).status_code == 422
+    retried = manager._client.post(
+        "/api/ref/channels/apply", content=body, headers=second_headers
+    )
+    assert retried.status_code == 422, retried.text
 
 
 def test_omitting_role_header_keeps_server_side_role(manager, make_channel) -> None:

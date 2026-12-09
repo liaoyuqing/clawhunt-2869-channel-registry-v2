@@ -1,17 +1,9 @@
-seed=20260909
-generated_total=6
-frozen_match=True
-requested_positive=3
-requested_negative=3
-accepted_positive=3
-rejected_negative=3
-kind      uscc                 computed expected provided status derived_from         mutation_rule
-positive  225QH3F09MN07MUPJ7   7        7        7        201    -                    none
-positive  FQCEW659BPQD60FWTD   D        D        D        201    -                    none
-positive  EJ7BG7FWWUHF6PL71K   K        K        K        201    -                    none
-negative  225QH3F09MN07MUPJ8   7        7        8        422    225QH3F09MN07MUPJ7   check_digit
-negative  FQCEW659BPQD60FWTF   D        D        F        422    FQCEW659BPQD60FWTD   check_digit
-negative  EJ7BG7FWWUHF6PL71N   K        K        N        422    EJ7BG7FWWUHF6PL71K   check_digit
-distribution=count:200 valid:5 invalid:195 seed:20260910
-public_samples=4/4 (separate from AC1 3+3, not counted)
+case=positive code=225QH3F09MN07MUPJ7 check=7 http=201
+case=positive code=FQCEW659BPQD60FWTD check=D http=201
+case=positive code=EJ7BG7FWWUHF6PL71K check=K http=201
+case=negative derived_from=225QH3F09MN07MUPJ7 rule=check_digit code=225QH3F09MN07MUPJ8 expected=422 http=422
+case=negative derived_from=FQCEW659BPQD60FWTD rule=check_digit code=FQCEW659BPQD60FWTF expected=422 http=422
+case=negative derived_from=EJ7BG7FWWUHF6PL71K rule=check_digit code=EJ7BG7FWWUHF6PL71N expected=422 http=422
+PUBLIC=4/4 (external oracle, not part of AC1 3+3)
 CHECK=OK
+GENERATED=6 seed=20260909

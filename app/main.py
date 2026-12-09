@@ -34,13 +34,15 @@ def create_app() -> FastAPI:
         if request.method == "POST" and signature is not None:
             body = b"".join([chunk async for chunk in response.body_iterator])
             with Session(getattr(request.state, "replay_bind", get_engine())) as replay_session:
+                values: dict[str, object] = {"response_status": response.status_code}
+                if 200 <= response.status_code < 300:
+                    values["response_body"] = body.decode("utf-8", "replace")
+                else:
+                    values["response_body"] = None
                 replay_session.execute(
                     update(ActorNonce)
                     .where(ActorNonce.signature == signature)
-                    .values(
-                        response_status=response.status_code,
-                        response_body=body.decode("utf-8", "replace"),
-                    )
+                    .values(**values)
                 )
                 replay_session.commit()
             response = Response(
@@ -61,7 +63,12 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ReplayResponse)
     async def _replayed(request: Request, exc: ReplayResponse) -> Response:
-        return Response(content=exc.body, status_code=exc.status_code, media_type="application/json")
+        return Response(
+            content=exc.body,
+            status_code=exc.status_code,
+            media_type="application/json",
+            headers={"X-Idempotent-Replay": "true"},
+        )
 
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:

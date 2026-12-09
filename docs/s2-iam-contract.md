@@ -26,7 +26,7 @@
 | created_at | timestamptz | 生效时间 |
 | retired_at | timestamptz | 非空即已轮换，验签直接 401 `KEY_RETIRED` |
 
-`ref_actor_nonce`：幂等记录，主键为签名值；`actor_id + nonce` 定位，`body_hash` 区分请求体，`response_status` / `response_body` 保存首次响应；`seen_at` 超过 2×300 秒即可清理。
+`ref_actor_nonce`：幂等记录，主键为签名值；`actor_id + nonce` 定位，`body_hash` 区分请求体；仅首次 2xx 保存 `response_status` / `response_body`，4xx/5xx 只存状态供 `replayed_status` 说明；`seen_at` 超过 2×300 秒即可清理。
 
 ## 2. 下发与轮换
 
@@ -84,11 +84,12 @@ CANONICAL_QUERY 由服务端从 `request.url.query` 重新解析：保留空值�
 | 签名不符（含 query 被改动） | 401 | SIGNATURE_MISMATCH |
 | 角色头与表内角色不一致 | 403 | actor role header does not match the server-side record |
 | 非 channel_manager 调管理接口 | 403 | role channel_manager is required |
-| 同 nonce + 同 body 重试（窗口内） | 原状态码 | 首次响应体（幂等） |
+| 同 nonce + 同 body 重试，首次 2xx（窗口内） | 原状态码 | 首次响应体（`X-Idempotent-Replay: true`） |
+| 同 nonce + 同 body，首次 4xx/5xx | 409 | REPLAYED_SIGNATURE（`replayed_status` 为原状态） |
 | 同 nonce + 不同 body | 409 | REPLAYED_SIGNATURE |
 | 同签名仍在库且响应未完成 | 409 | REPLAYED_SIGNATURE |
 
 ## 5. 重放清理
 
 `scripts/purge_nonces.py` 删除 `seen_at < now() - 600s` 的行并打印 `nonces_removed=N`；
-建议 cron 每 10 分钟执行一次。清理只影响已过时间窗的记录；窗口内的同 nonce + 同 body 请求返回首次响应，不会重复执行业务。
+建议 cron 每 10 分钟执行一次。清理只影响已过时间窗的记录；窗口内首次为 2xx 的同 nonce + 同 body 请求返回首次响应，不会重复执行业务；首次 4xx/5xx 不缓存。

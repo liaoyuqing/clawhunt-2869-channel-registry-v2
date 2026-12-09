@@ -43,13 +43,13 @@ migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
-tests/                        110 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
+tests/                        112 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
 scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
-scripts/gen_uscc_cases.py     说明性脚本：用种子 20260909 复现静态夹具
-scripts/ac1_http_cases.py     把静态夹具逐个 POST，落 HTTP 状态码证据
+scripts/gen_uscc_cases.py     用种子 20260909 现场生成 3 正 3 反并打印
+scripts/ac1_http_cases.py     把生成夹具逐个 POST，落 HTTP 状态码证据
 scripts/http_smoke.py         运行中实例的冒烟校验（带签名头）
 scripts/sign_request.py       打印一次请求的签名头与 curl 示例
 scripts/seed_actors.py        从 APP_ACTOR_KEYS 写入主体与初始密钥
@@ -107,7 +107,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，110 条）：
+测试三种跑法（均 EXIT=0，112 条）：
 
 ```
 python -m pytest tests -q
@@ -126,7 +126,7 @@ set TEST_DATABASE_URL=%DATABASE_URL%
 python -m pytest tests -q
 ```
 
-AC1 的 6 个码来自 `tests/fixtures/uscc_cases.py` 的静态夹具（含 expected_status），
+AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_cases(seed=20260909)` 生成（模块常量），
 `tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
 3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：只改第 18 位为另一合法字符）；字符集外 Z、17 位截断、小写、首尾空格是单独的边界用例，不属于 AC1 反例，
 生成脚本只用于说明夹具来源并复现。
@@ -173,7 +173,7 @@ active 或 suspended --terminate--> terminated（终态）
 `tests/test_uscc_public.py` 断言每个样例 computed == expected 且 `validate_uscc` 通过；
 另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）；并断言 `CHARSET` 恰为上述 31 个字符（difflib 无差异），对 31 个字符逐一构造合法码，含 G 的码正常受理。
 
-固定种子 20260909 的生成脚本仅用于复现静态夹具并打印 HTTP 状态码：
+`scripts/gen_uscc_cases.py` 复用同一生成函数，打印六行码与 HTTP 状态码：
 
 ```
 python scripts/gen_uscc_cases.py --seed 20260909 --positive 3 --negative 3 --count 200 --http
@@ -215,7 +215,7 @@ python -m app.tasks.expiry_worker --once
   不带该头时 channel_manager 仍可审核，staff 仍然 403。
 - 审计记录 `ref_channel_audit_log` 含 actor_id、actor_role、action、from_status、to_status、reason、
   request_id 与 occurred_at；request_id 来自网关透传的 `X-Request-Id`（缺省为空）。
-- nonce 幂等：同一 actor + nonce + body_sha256 重试返回首次响应（200/201），同一 nonce 换 body 返回 409 `REPLAYED_SIGNATURE`；签名仍一次性写入 `ref_actor_nonce`；
+- nonce 幂等：同一 actor + nonce + body_sha256 重试且首次为 2xx 时返回首次响应（带 `X-Idempotent-Replay: true`），同一 nonce 换 body 返回 409 `REPLAYED_SIGNATURE`；首次 4xx/5xx 不缓存，重试返回 409 并在 `replayed_status` 给出原状态；
   `python scripts/purge_nonces.py` 删除超过 2×300 秒的 nonce，返回删除条数，建议 cron 每 10 分钟一次。
 - 轮换：`python scripts/rotate_actor_key.py --actor X` 生成新 key 并把旧 key 置 retired；
   手工构造请求用 `python scripts/sign_request.py`（密钥走 APP_ACTOR_SECRET）。
@@ -237,11 +237,11 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：110 passed（SQLite 内存库）
-- pytest-pg16.log：110 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：112 passed（SQLite 内存库）
+- pytest-pg16.log：112 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
-- ac1-apply.log：静态夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
+- ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
 - core-kernel.log：状态机/到期/RBAC 内核 3 正 1 反输出
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
 - alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006、0007

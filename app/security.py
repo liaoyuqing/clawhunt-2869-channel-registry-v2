@@ -137,6 +137,11 @@ async def current_actor(
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="REPLAYED_SIGNATURE")
         if existing.response_status is not None and existing.response_body is not None:
             raise ReplayResponse(existing.response_status, existing.response_body.encode())
+        if existing.response_status is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"REPLAYED_SIGNATURE replayed_status={existing.response_status}",
+            )
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="REPLAYED_SIGNATURE")
     inserted = session.execute(
         text(
