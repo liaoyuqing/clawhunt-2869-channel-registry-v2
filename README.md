@@ -12,6 +12,7 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 实现的渠道方全生命周�
 | 管理端筛选列表 | `GET /api/admin/ref/channels` |
 | 资质审核（approve / reject） | `POST /api/admin/ref/channels/{id}/review` |
 | 暂停 / 恢复 / 终止 | `POST .../suspend`、`/resume`、`/terminate` |
+| 资质文件上传（魔数 + 大小上限，只落 key/sha256） | `POST /api/ref/channels/{id}/license-file`、`app/services/uploads.py` |
 | 合作协议上传与有效期 | `PUT /api/admin/ref/channels/{id}/agreement` |
 | USCC 校验（GB 32100-2016） | `app/uscc.py`、`scripts/verify_uscc_offline.py` |
 | 签名鉴权、服务端角色查表、nonce 幂等重放 | `app/security.py`、`ref_actor`、`ref_actor_nonce` |
@@ -30,6 +31,7 @@ app/services/state.py         状态机/到期/RBAC 的等价内核
 app/services/expiry.py        协议到期扫描（提醒 + 条件更新暂停）
 app/services/nonce.py         过期 nonce 清理
 app/services/reports.py       can_submit_report
+app/services/uploads.py       资质文件上传：魔数判定、10 MiB 上限、只存 key 与 sha256
 app/services/audit.py         审计日志写入
 app/models.py                 9 张表（含 ref_actor、ref_actor_key、ref_actor_nonce）
 app/schemas.py                Pydantic 入参/出参（类型与长度约束）
@@ -43,7 +45,8 @@ migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
-tests/                        119 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
+migrations/versions/0008_upload_nonce_unique.py
+tests/                        124 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
@@ -62,7 +65,7 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0007，不需要 Docker、Redis。
+Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0008，不需要 Docker、Redis。
 `requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
@@ -88,7 +91,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0007；预期输出 `Running upgrade 0006_audit_request_id -> 0007_nonce_idempotency`，
+迁移链为 0001 -> 0008；预期输出 `Running upgrade 0007_nonce_idempotency -> 0008_upload_nonce_unique`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -107,7 +110,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，119 条）：
+测试三种跑法（均 EXIT=0，124 条）：
 
 ```
 python -m pytest tests -q
@@ -137,6 +140,7 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 | 方法 | 路径 | 角色 | 说明 |
 | --- | --- | --- | --- |
 | POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；USCC 校验位错误返回 422；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
+| POST | `/api/ref/channels/{id}/license-file` | 任意已签名主体 | 资质文件上传：按魔数只接受 PDF（%PDF-）与 DOCX（PK\x03\x04），>10 MiB 返回 413 PAYLOAD_TOO_LARGE，其余类型 415 UNSUPPORTED_MEDIA_TYPE；只落生成的 key、sha256 与字节数 |
 | GET | `/api/admin/ref/channels` | 任意已签名主体 | 按 status / partner_type / owner_staff_id / 协议到期区间筛选 |
 | POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录 |
 | POST | `/api/admin/ref/channels/{id}/suspend` | channel_manager | active 转 suspended，必填原因 |
@@ -208,7 +212,7 @@ python -m app.tasks.expiry_worker --once
 `ref_actor` 是 S2-IAM 的桩，`current_actor()` 的返回结构即生产契约，替换实现不改路由；
 密钥、轮换与失败语义见 `docs/s2-iam-contract.md`。要点：
 
-- 请求带 `X-Actor-Id`、`X-Actor-Key-Id`、`X-Actor-Timestamp`、`X-Actor-Nonce`、`X-Actor-Signature`；
+- 所有状态变更端点统一经 `current_actor` 依赖进入 `verify_actor_signature(request)`；请求带 `X-Actor-Id`、`X-Actor-Key-Id`、`X-Actor-Timestamp`、`X-Actor-Nonce`、`X-Actor-Signature`；
   签名覆盖 `METHOD\nPATH\nCANONICAL_QUERY\nSHA256(body)\nTIMESTAMP\nNONCE`，主体由 key 归属绑定；其中 query
   按参数名排序后重新拼接，改值、增删参数都会导致 401 `SIGNATURE_MISMATCH`；密钥按 key_id 从
   `ref_actor_key` 查，时间戳允许 ±300 秒。缺头、未知主体/密钥、签名不符、时间戳超窗返回 401；
@@ -217,7 +221,7 @@ python -m app.tasks.expiry_worker --once
   不带该头时 channel_manager 仍可审核，staff 仍然 403。
 - 审计记录 `ref_channel_audit_log` 含 actor_id、actor_role、action、from_status、to_status、reason、
   request_id 与 occurred_at；request_id 来自网关透传的 `X-Request-Id`（缺省为空）。
-- nonce 幂等：同一 actor + nonce + body_sha256 重试且首次为 2xx 时返回首次响应（带 `X-Idempotent-Replay: true`），同一 nonce 换 body 返回 409 `REPLAYED_SIGNATURE`；首次 4xx/5xx 不缓存，重试返回 409 并在 `replayed_status` 给出原状态；
+- nonce 幂等：`ref_actor_nonce` 上 UNIQUE(actor_id, nonce)，插入用 `ON CONFLICT (actor_id, nonce) DO NOTHING`；同一 actor + nonce + body_sha256 重试且首次为 2xx 时返回首次响应（带 `X-Idempotent-Replay: true`），同一 nonce 换 body 返回 409 `REPLAYED_SIGNATURE`；首次 4xx/5xx 不缓存，重试返回 409 并在 `replayed_status` 给出原状态；
   `python scripts/purge_nonces.py` 删除超过 2×300 秒的 nonce，返回删除条数，建议 cron 每 10 分钟一次。
 - 轮换：`python scripts/rotate_actor_key.py --actor X` 生成新 key 并把旧 key 置 retired；
   手工构造请求用 `python scripts/sign_request.py`（密钥走 APP_ACTOR_SECRET）。
@@ -228,7 +232,7 @@ python -m app.tasks.expiry_worker --once
 - 协议记录带 `version`：上传或修改协议时递增；终止请求可带 `agreement_version`，与库中不一致
   返回 409 `STALE_VERSION`，并发两次终止只有第一次生效。
 - 报备模块调用 `can_submit_report(session, channel_id)`，suspended 与 terminated 返回 False。
-- 附件只存对象存储 key（license_file_key、file_key），本模块不落二进制。
+- 附件只存对象存储 key 与 SHA-256（license_file_key、license_sha256、file_key），本模块不落二进制；上传前按魔数判定 PDF/DOCX 并限制 10 MiB。
 
 ## 10. 数据约定
 
@@ -239,14 +243,14 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：119 passed（SQLite 内存库）
-- pytest-pg16.log：119 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：124 passed（SQLite 内存库）
+- pytest-pg16.log：124 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
 - core-kernel.log：状态机/到期/RBAC 内核 3 正 1 反输出
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
-- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006、0007
+- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006、0007、0008
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束
 - http-smoke.log：运行中实例的健康检查、201 与 422
 - ac-states.log：逐条 AC 的期望值与实测值（制表符分隔）

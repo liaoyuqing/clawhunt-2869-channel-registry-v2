@@ -71,6 +71,37 @@ class ReplayResponse(Exception):
         self.body = body
 
 
+async def verify_actor_signature(
+    request: Request,
+    *,
+    signing_secret: str,
+    timestamp: int,
+    nonce: str,
+    provided: str,
+) -> str:
+    """Verify one signed request in constant time and return the body hash.
+
+    Every mutating route reaches this function through the current_actor
+    dependency, so the signature always covers method, path, canonical query,
+    body hash, timestamp and nonce.
+    """
+    raw = await request.body()
+    digest = body_sha256(raw)
+    expected = build_signature(
+        signing_secret,
+        request.method,
+        request.url.path,
+        digest,
+        timestamp,
+        nonce,
+        query=request.url.query,
+    )
+    # Constant-time comparison: never leak signature bytes through timing.
+    if not hmac.compare_digest(provided, expected):
+        raise _unauthorized("SIGNATURE_MISMATCH")
+    return digest
+
+
 async def current_actor(
     request: Request,
     session: Annotated[Session, Depends(get_db)],
@@ -110,20 +141,18 @@ async def current_actor(
     now = int(time.time())
     if abs(now - timestamp) > MAX_SKEW_SECONDS:
         raise _unauthorized("actor timestamp outside the allowed window")
-    raw = await request.body()
-    expected = build_signature(
-        key.secret_value, request.method, request.url.path,
-        body_sha256(raw), timestamp, x_actor_nonce, query=request.url.query,
+    body_hash = await verify_actor_signature(
+        request,
+        signing_secret=key.secret_value,
+        timestamp=timestamp,
+        nonce=x_actor_nonce,
+        provided=x_actor_sig,
     )
-    # Constant-time comparison: never leak signature bytes through timing.
-    if not hmac.compare_digest(x_actor_sig, expected):
-        raise _unauthorized("SIGNATURE_MISMATCH")
     if x_actor_role is not None and x_actor_role != account.role:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="actor role header does not match the server-side record",
         )
-    body_hash = body_sha256(raw)
     request.state.replay_signature = x_actor_sig
     request.state.replay_bind = session.get_bind()
     existing = session.scalar(
@@ -147,7 +176,7 @@ async def current_actor(
         text(
             "INSERT INTO ref_actor_nonce (signature, actor_id, nonce, body_hash, seen_at) "
             "VALUES (:signature, :actor_id, :nonce, :body_hash, :seen_at) "
-            "ON CONFLICT (signature) DO NOTHING"
+            "ON CONFLICT (actor_id, nonce) DO NOTHING"
         ),
         {
             "signature": x_actor_sig,

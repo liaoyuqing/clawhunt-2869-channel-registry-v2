@@ -62,6 +62,9 @@ class Channel(TimestampMixin, Base):
     contact_phone: Mapped[str] = mapped_column(String(32), nullable=False)
     intent_note: Mapped[str] = mapped_column(Text, nullable=False)
     license_file_key: Mapped[str] = mapped_column(String(256), nullable=False)
+    license_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    license_byte_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    license_content_type: Mapped[str | None] = mapped_column(String(128), nullable=True)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending_review")
     owner_staff_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     settle_after_termination: Mapped[bool] = mapped_column(
@@ -168,7 +171,9 @@ class ActorNonce(Base):
     """Idempotency record: same nonce+body replays the stored response."""
 
     __tablename__ = "ref_actor_nonce"
-    __table_args__ = (Index("ix_ref_actor_nonce_actor_nonce", "actor_id", "nonce"),)
+    __table_args__ = (
+        UniqueConstraint("actor_id", "nonce", name="uq_ref_actor_nonce_actor_nonce"),
+    )
 
     signature: Mapped[str] = mapped_column(String(64), primary_key=True)
     actor_id: Mapped[str] = mapped_column(String(64), nullable=False)

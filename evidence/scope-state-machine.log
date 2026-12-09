@@ -18,4 +18,4 @@ tests/test_state_machine.py::test_reason_is_mandatory[/terminate] PASSED [ 77%]
 tests/test_state_machine.py::test_state_machine_suspended_to_terminated PASSED [ 88%]
 tests/test_state_machine.py::test_suspended_terminate_rowcount_guard PASSED [100%]
 
-============================== 9 passed in 1.29s ==============================
+============================== 9 passed in 2.94s ==============================

@@ -192,6 +192,14 @@ class SignedApi:
     def post(self, path: str, payload: Any | None = None, **signing: Any) -> Any:
         return self.request("POST", path, payload=payload, **signing)
 
+    def post_bytes(self, path: str, body: bytes, **signing: Any) -> Any:
+        """POST a raw document body; only the signature headers are added."""
+        raw_path, _, query = path.partition("?")
+        headers = self.headers("POST", raw_path, body, query=query, **signing)
+        return self._client.post(
+            raw_path + ("?" + query if query else ""), content=body, headers=headers
+        )
+
     def put(self, path: str, payload: Any | None = None, **signing: Any) -> Any:
         return self.request("PUT", path, payload=payload, **signing)
 

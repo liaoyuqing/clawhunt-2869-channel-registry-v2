@@ -44,6 +44,9 @@ def check_digit(body: str) -> str:
     return USCC_CHECK_CHARS[(31 - total % 31) % 31]
 
 
+# imports
+#   UsccError: defined in this module; USCC_CHECK_CHARS / USCC_LENGTH /
+#   check_digit: defined above. Caller: from app.uscc import validate_uscc
 def validate_uscc(raw: str | None) -> str:
     """Return the code unchanged, or raise UsccError with the first bad index."""
     if raw is None:

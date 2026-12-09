@@ -91,3 +91,10 @@ class CanSubmitReportOut(BaseModel):
     channel_id: uuid.UUID
     status: str
     can_submit_report: bool
+
+
+class LicenseUploadOut(BaseModel):
+    storage_key: str
+    sha256: str
+    byte_size: int
+    content_type: str

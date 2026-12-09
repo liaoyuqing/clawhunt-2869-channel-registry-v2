@@ -16,6 +16,9 @@ def _as_uuid(channel_id: uuid.UUID | str) -> uuid.UUID:
         raise ValueError("channel_id must be a UUID") from exc
 
 
+# imports
+#   from app.models import Channel (this module); caller:
+#   from app.services.reports import can_submit_report
 def can_submit_report(session: Session, channel_id: uuid.UUID | str) -> bool:
     """A referral report may only be filed by an active channel.
 

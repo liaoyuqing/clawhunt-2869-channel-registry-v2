@@ -30,6 +30,20 @@ class OwnerStaffNotInOrg(DomainError):
     code = "OWNER_STAFF_NOT_IN_ORG"
 
 
+class UploadTooLarge(DomainError):
+    """Uploaded licence exceeds the service limit."""
+
+    status_code = 413
+    code = "PAYLOAD_TOO_LARGE"
+
+
+class UnsupportedMedia(DomainError):
+    """Uploaded licence is not a supported document type."""
+
+    status_code = 415
+    code = "UNSUPPORTED_MEDIA_TYPE"
+
+
 class UsccInvalid(DomainError):
     """Entry-level USCC rejection: 422 with a machine-readable position."""
 

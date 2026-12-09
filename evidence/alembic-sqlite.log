@@ -7,3 +7,4 @@ INFO  [alembic.runtime.migration] Running upgrade 0003_actor_nonce -> 0004_actor
 INFO  [alembic.runtime.migration] Running upgrade 0004_actor_key -> 0005_agreement_version, agreement version for optimistic concurrency
 INFO  [alembic.runtime.migration] Running upgrade 0005_agreement_version -> 0006_audit_request_id, audit request id
 INFO  [alembic.runtime.migration] Running upgrade 0006_audit_request_id -> 0007_nonce_idempotency, idempotent nonce replay: store body hash and the first response.
+INFO  [alembic.runtime.migration] Running upgrade 0007_nonce_idempotency -> 0008_upload_nonce_unique, licence upload metadata and one nonce per actor
