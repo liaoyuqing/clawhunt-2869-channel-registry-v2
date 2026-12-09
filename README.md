@@ -179,10 +179,10 @@ active 或 suspended --terminate--> terminated（终态）
 `tests/test_uscc_public.py` 断言每个样例 computed == expected 且 `validate_uscc` 通过；
 另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）；并断言 `CHARSET` 恰为上述 31 个字符（difflib 无差异），对 31 个字符逐一构造合法码，含 G 的码正常受理。
 
-`scripts/gen_uscc_cases.py` 复用同一生成函数，打印六行码与 HTTP 状态码：
+`scripts/gen_uscc_cases.py` 复用同一生成函数，逐行打印六个码的期望与实际校验结果（六行全部符合预期时 EXIT=0）：
 
 ```
-python scripts/gen_uscc_cases.py --seed 20260909 --positive 3 --negative 3 --count 200 --http
+python scripts/gen_uscc_cases.py
 python scripts/ac1_http_cases.py
 python scripts/core_kernel.py
 ```
