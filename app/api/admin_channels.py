@@ -54,6 +54,10 @@ def list_channels(
 def review_channel(
     channel_id: uuid.UUID, payload: ChannelReviewIn, session: DbSession, actor: ManagerDep
 ) -> ChannelOut:
+    # ManagerDep resolves require_channel_manager before this body executes.
+    # A staff or org_admin caller is rejected with 403 FORBIDDEN_ROLE, so a
+    # decision can never be recorded with a non-manager actor, and the
+    # reviewer id always comes from the signed ref_actor row.
     channel = channels.review(session, channel_id, payload.decision, payload.reason, actor)
     return ChannelOut.model_validate(channel)
 

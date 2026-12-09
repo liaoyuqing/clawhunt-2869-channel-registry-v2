@@ -34,6 +34,15 @@ def assert_transition(status: str, action: str) -> str:
     return target
 
 
+def can_submit_report(status: str) -> bool:
+    """A referral report may only be filed by an active channel.
+
+    Suspended, rejected and terminated channels are inactive or terminal, so
+    they never qualify; only the active state returns True.
+    """
+    return status == "active" and status not in TERMINAL
+
+
 class _LostRace(Exception):
     """Raised inside a savepoint when another writer changed the row first."""
 

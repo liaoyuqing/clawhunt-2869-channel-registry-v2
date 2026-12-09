@@ -13,7 +13,7 @@ is exactly the request value, so one subject cannot appear in several forms.
 """
 
 USCC_LENGTH = 18
-# GB 32100-2016 charset: 0123456789ABCDEFGHJKLMNPQRTUWXY (31 chars, I O S V Z excluded; Q is valid at index 24, Z is not).
+# GB 32100-2016 check digit charset: 31 chars, I/O/S/V/Z excluded; Q is at index 24, Z is not.
 CHARSET = "0123456789ABCDEFGHJKLMNPQRTUWXY"
 assert len(CHARSET) == 31
 USCC_CHECK_CHARS = CHARSET

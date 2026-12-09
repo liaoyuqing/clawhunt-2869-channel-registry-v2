@@ -145,3 +145,13 @@ def test_same_org_owner_is_accepted_and_audited(session, manager, application_pa
     )
     assert audit_row is not None
     assert audit_row.actor_id == "staff-1001"
+
+def test_create_channel_invalid_uscc_422_with_index(manager, application_payload, session) -> None:
+    response = manager.post(
+        "/api/ref/channels", application_payload(uscc="225QH3F09MN07MUPJ8")
+    )
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert body["code"] == "USCC_CHECK_DIGIT_INVALID"
+    assert body["index"] == 17
+    assert session.scalar(select(func.count()).select_from(Channel)) == 0

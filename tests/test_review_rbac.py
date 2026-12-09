@@ -24,6 +24,7 @@ def test_non_manager_cannot_change_status(
     response = actor.post(f"/api/admin/ref/channels/{channel_id}{path}", payload)
     assert response.status_code == 403, response.text
     assert response.json()["detail"] == "role channel_manager is required"
+    assert response.json()["code"] == "FORBIDDEN_ROLE"
 
 
 def test_non_manager_cannot_put_agreement(client, make_channel, staff) -> None:
@@ -86,3 +87,14 @@ def test_review_requires_reason(make_channel, manager) -> None:
         {"decision": "approve", "reason": "ok"},
     )
     assert response.status_code == 422
+
+def test_review_requires_channel_manager_role_403(client, make_channel, staff) -> None:
+    channel_id = make_channel()
+    response = staff.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "approve", "reason": "越权尝试审批渠道资质"},
+    )
+    assert response.status_code == 403, response.text
+    body = response.json()
+    assert body["code"] == "FORBIDDEN_ROLE"
+    assert body["detail"] == "role channel_manager is required"

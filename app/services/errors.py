@@ -53,3 +53,13 @@ class UsccInvalid(DomainError):
         super().__init__(message)
         self.code = code
         self.index = index
+
+class ForbiddenRole(DomainError):
+    """Caller authenticated but lacks the role the endpoint requires."""
+
+    status_code = 403
+    code = "FORBIDDEN_ROLE"
+
+    def __init__(self, role: str) -> None:
+        super().__init__(f"role {role} is required")
+        self.role = role

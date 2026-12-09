@@ -8,7 +8,7 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 实现的渠道方全生命周�
 
 | 能力 | 位置 |
 | --- | --- |
-| 渠道方自助申请（USCC 18 位与校验位） | `POST /api/ref/channels/apply` 与 `app/api/ref_channels.py` |
+| 渠道方自助申请（USCC 18 位与校验位） | `POST /api/ref/channels`（别名 `/apply`）与 `app/api/ref_channels.py` |
 | 管理端筛选列表 | `GET /api/admin/ref/channels` |
 | 资质审核（approve / reject） | `POST /api/admin/ref/channels/{id}/review` |
 | 暂停 / 恢复 / 终止 | `POST .../suspend`、`/resume`、`/terminate` |
@@ -46,7 +46,7 @@ migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
-tests/                        129 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集 2 条 + 状态机终态 3 条）
+tests/                        131 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集 2 条 + 状态机终态 3 条 + 端点与角色 2 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
@@ -111,7 +111,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，129 条）：
+测试三种跑法（均 EXIT=0，131 条）：
 
 ```
 python -m pytest tests -q
@@ -140,10 +140,10 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 
 | 方法 | 路径 | 角色 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；USCC 校验位错误返回 422；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
+| POST | `/api/ref/channels`（别名 `/apply`） | 任意已签名主体 | 申请；USCC 校验位错误返回 422 带 index；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
 | POST | `/api/ref/channels/{id}/license-file` | 任意已签名主体 | 资质文件上传：按魔数只接受 PDF（%PDF-）与 DOCX（PK\x03\x04），>10 MiB 返回 413 PAYLOAD_TOO_LARGE，其余类型 415 UNSUPPORTED_MEDIA_TYPE；只落生成的 key、sha256 与字节数 |
 | GET | `/api/admin/ref/channels` | 任意已签名主体 | 按 status / partner_type / owner_staff_id / 协议到期区间筛选 |
-| POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录 |
+| POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录；非 channel_manager 403 FORBIDDEN_ROLE |
 | POST | `/api/admin/ref/channels/{id}/suspend` | channel_manager | active 转 suspended，必填原因 |
 | POST | `/api/admin/ref/channels/{id}/resume` | channel_manager | suspended 转 active，必填原因 |
 | POST | `/api/admin/ref/channels/{id}/terminate` | channel_manager | active 或 suspended 转 terminated，含 `settle_after_termination` |
@@ -244,8 +244,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：129 passed（SQLite 内存库）
-- pytest-pg16.log：129 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：131 passed（SQLite 内存库）
+- pytest-pg16.log：131 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

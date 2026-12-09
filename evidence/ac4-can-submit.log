@@ -15,4 +15,4 @@ tests/test_can_submit_report.py::test_unapproved_and_unknown_channels_cannot_sub
 tests/test_can_submit_report.py::test_eligibility_endpoint_mirrors_function PASSED [ 83%]
 tests/test_can_submit_report.py::test_can_submit_report_false_for_rejected PASSED [100%]
 
-============================== 6 passed in 2.00s ==============================
+============================== 6 passed in 2.01s ==============================

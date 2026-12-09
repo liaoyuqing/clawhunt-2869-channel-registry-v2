@@ -145,6 +145,7 @@ def test_omitting_role_header_cannot_escalate_staff(make_channel, staff) -> None
     )
     assert response.status_code == 403
     assert response.json()["detail"] == "role channel_manager is required"
+    assert response.json()["code"] == "FORBIDDEN_ROLE"
 
 def test_query_string_is_part_of_the_signature(manager) -> None:
     path = "/api/admin/ref/channels"

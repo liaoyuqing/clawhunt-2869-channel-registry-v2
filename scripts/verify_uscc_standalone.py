@@ -1,6 +1,9 @@
 """Zero-dependency AC1 check: copy this file anywhere and run it."""
 CHARSET = "0123456789ABCDEFGHJKLMNPQRTUWXY"
 WEIGHTS = (1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28)
+assert len(CHARSET) == 31
+assert "I" not in CHARSET and "O" not in CHARSET
+print("CHARSET=" + CHARSET + " len=" + str(len(CHARSET)) + " charset_ok=True")
 
 
 def check_digit(body: str) -> str:
@@ -15,8 +18,9 @@ def validate(code: str) -> bool:
 
 
 CODES = (
-    "225QH3F09MN07MUPJ7", "FQCEW659BPQD60FWTD", "EJ7BG7FWWUHF6PL71K",
-    "225QH3F09MN07MUPJ8", "FQCEW659BPQD60FWTF", "EJ7BG7FWWUHF6PL71N",
+    ("225QH3F09MN07MUPJ7", "7"), ("FQCEW659BPQD60FWTD", "D"), ("EJ7BG7FWWUHF6PL71K", "K"),
+    ("225QH3F09MN07MUPJ8", "8"), ("FQCEW659BPQD60FWTF", "F"), ("EJ7BG7FWWUHF6PL71N", "N"),
 )
-for code in CODES:
-    print(validate(code))
+for code, got in CODES:
+    calc = check_digit(code[:17])
+    print(f"code={code} calc={calc} got={got} ok={calc == got}")

@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from ..models import Channel
 
+from .channels import can_submit_report as _can_submit_status
+
 
 def _as_uuid(channel_id: uuid.UUID | str) -> uuid.UUID:
     if isinstance(channel_id, uuid.UUID):
@@ -28,4 +30,4 @@ def can_submit_report(session: Session, channel_id: uuid.UUID | str) -> bool:
     channel = session.get(Channel, _as_uuid(channel_id))
     if channel is None or channel.deleted_at is not None:
         return False
-    return channel.status == "active"
+    return _can_submit_status(channel.status)

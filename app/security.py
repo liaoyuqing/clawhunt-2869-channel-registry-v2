@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from .db import get_db
 from .models import ActorAccount, ActorKey, ActorNonce
+from .services.errors import ForbiddenRole
 
 ROLE_CHANNEL_MANAGER = "channel_manager"
 ROLE_STAFF = "staff"
@@ -204,10 +205,7 @@ async def current_actor(
 def require_role(role: str):
     def _dep(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
         if actor.role != role:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"role {role} is required",
-            )
+            raise ForbiddenRole(role)
         return actor
 
     return _dep
