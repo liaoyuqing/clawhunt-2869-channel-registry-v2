@@ -68,6 +68,9 @@ CANONICAL_QUERY 由服务端从 `request.url.query` 重新解析：保留空值�
 | X-Actor-Role | 否 | 只用于发现伪造；与 `ref_actor.role` 不一致返回 403，授权永不以它为准 |
 
 `scripts/sign_request.py` 用同一个 `build_signature` 生成上述头与一条 curl 示例；测试与 CLI 不保留第二份实现。
+请求日志先经 `app/redaction.py` 的 `redact_headers()`，只写 actor_id/key_id；Authorization 与
+签名、nonce 头一律 `[REDACTED]`，密钥不进入日志、审计、错误消息或回溯。签名比较用
+`hmac.compare_digest`（常量时间）。
 
 ## 4. 失败语义
 

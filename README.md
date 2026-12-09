@@ -40,7 +40,7 @@ migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
-tests/                        85 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
+tests/                        86 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
@@ -59,7 +59,7 @@ evidence/                     实测日志与机器可读 AC 结果
 ## 3. 依赖与环境
 
 Python 3.11+，生产数据库 PostgreSQL 16；测试默认 SQLite 内存库，不需要 Docker、Redis 或外部服务。
-`requirements.txt` 分运行时与测试两组并钉死版本，完整版本矩阵见 `docs/env.md`；
+`requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
 配置只从环境变量读取（不含默认密钥）：
@@ -77,7 +77,7 @@ Python 3.11+，生产数据库 PostgreSQL 16；测试默认 SQLite 内存库，�
 
 ```
 python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
+.venv/Scripts/pip install -r requirements-dev.txt
 set DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DBNAME
 python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
@@ -102,7 +102,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-SQLite 内存库（默认，无需外部服务，85 条）：
+SQLite 内存库（默认，无需外部服务，86 条）：
 
 ```
 python -m pytest tests -q
@@ -207,7 +207,9 @@ python -m app.tasks.expiry_worker --once
 - 轮换：`python scripts/rotate_actor_key.py --actor X` 生成新 key 并把旧 key 置 retired；
   手工构造请求用 `python scripts/sign_request.py`（密钥走 APP_ACTOR_SECRET）。
 - 密钥只存服务端 `ref_actor_key.secret`，任何接口、日志、审计与错误消息都不回显；测试钥匙由
-  `secrets.token_hex` 现场生成。
+  `secrets.token_hex` 现场生成。请求日志先经 `app/redaction.py` 的 `redact_headers()`，
+  只记录 method/path/status 与 actor_id/key_id，Authorization 和签名类头一律 `[REDACTED]`；
+  签名比较使用 `hmac.compare_digest`，避免时序侧信道。
 - 协议记录带 `version`：上传或修改协议时递增；终止请求可带 `agreement_version`，与库中不一致
   返回 409 `STALE_VERSION`，并发两次终止只有第一次生效。
 - 报备模块调用 `can_submit_report(session, channel_id)`，suspended 与 terminated 返回 False。
@@ -222,8 +224,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：85 passed（SQLite 内存库）
-- pytest-pg16.log：85 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：86 passed（SQLite 内存库）
+- pytest-pg16.log：86 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：静态夹具 3×201 + 3×422，公开样例另 4×201

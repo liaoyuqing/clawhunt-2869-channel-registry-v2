@@ -107,7 +107,8 @@ async def current_actor(
         key.secret_value, request.method, request.url.path,
         body_sha256(raw), timestamp, x_actor_nonce, query=request.url.query,
     )
-    if not hmac.compare_digest(expected, x_actor_sig):
+    # Constant-time comparison: never leak signature bytes through timing.
+    if not hmac.compare_digest(x_actor_sig, expected):
         raise _unauthorized("SIGNATURE_MISMATCH")
     if x_actor_role is not None and x_actor_role != account.role:
         raise HTTPException(

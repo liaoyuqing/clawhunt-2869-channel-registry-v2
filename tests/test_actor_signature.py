@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 
 from app.models import Channel
@@ -146,3 +147,15 @@ def test_query_parameter_order_is_normalized(manager) -> None:
     headers = manager.headers("GET", path, query="x-a=1&x-b=2")
     response = manager._client.get(path + "?x-b=2&x-a=1", headers=headers)
     assert response.status_code == 200, response.text
+
+def test_request_log_never_contains_secret(manager, caplog) -> None:
+    caplog.set_level(logging.INFO, logger="app.request")
+    headers = manager.headers("GET", "/healthz")
+    headers["X-Actor-Secret"] = manager.signing_secret
+    response = manager._client.get("/healthz", headers=headers)
+    assert response.status_code == 200
+    logged = caplog.text
+    assert "app.request" in logged
+    assert manager.signing_secret not in logged
+    assert manager.actor_id in logged
+    assert manager.key_id in logged

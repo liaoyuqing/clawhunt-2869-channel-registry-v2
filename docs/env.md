@@ -12,7 +12,7 @@ Versions this repository was actually exercised against:
 | PostgreSQL | 16.16 | production target; local tests may use SQLite |
 | pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
 | psycopg | 3.3.9 (binary) | PostgreSQL driver |
-| pytest / httpx | 8.4.2 / 0.28.1 | test-only |
+| pytest / httpx | 8.4.2 / 0.28.1 | test-only, pinned in requirements-dev.txt |
 
 ## Runtime configuration
 
@@ -35,7 +35,7 @@ Agreement rows carry an integer `version`; `PUT .../agreement` increments it, an
 
 ```bash
 python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
+.venv/Scripts/pip install -r requirements-dev.txt
 python scripts/verify_uscc_offline.py
 python -m pytest tests -q
 ```
