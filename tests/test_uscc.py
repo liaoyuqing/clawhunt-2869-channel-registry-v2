@@ -54,3 +54,10 @@ def test_lowercase_is_rejected() -> None:
     code = CASES["positive"][1]
     with pytest.raises(UsccError, match="outside GB 32100-2016"):
         validate_uscc(code.lower())
+
+def test_sample_codes_are_uppercase() -> None:
+    for code in CASES["positive"] + CASES["negative"]:
+        assert code.isupper() and code == code.upper()
+        with pytest.raises(UsccError) as excinfo:
+            validate_uscc(code.lower())
+        assert excinfo.value.code == "USCC_FORMAT_INVALID"

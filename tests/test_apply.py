@@ -3,7 +3,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, select, update
 
 from app.models import ActorAccount, Channel, ChannelAuditLog
 from tests.fixtures.uscc_cases import EDGE_CASES, FROZEN_CASES
@@ -155,3 +156,13 @@ def test_create_channel_invalid_uscc_422_with_index(manager, application_payload
     assert body["code"] == "USCC_CHECK_DIGIT_INVALID"
     assert body["index"] == 17
     assert session.scalar(select(func.count()).select_from(Channel)) == 0
+
+def test_db_rejects_lowercase_uscc(make_channel, session) -> None:
+    channel_id = make_channel()
+    good = FROZEN_CASES[0][1]
+    with pytest.raises(IntegrityError):
+        session.execute(
+            update(Channel).where(Channel.id == uuid.UUID(str(channel_id))).values(uscc=good.lower())
+        )
+        session.flush()
+    session.rollback()

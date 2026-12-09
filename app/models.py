@@ -50,6 +50,10 @@ class Channel(TimestampMixin, Base):
             "partner_type IN ('agency','referrer','platform','media')",
             name="ck_ref_channel_partner_type",
         ),
+        CheckConstraint(
+            "uscc = upper(uscc) AND length(uscc) = 18",
+            name="ck_ref_channel_uscc_charset",
+        ),
         Index("ix_ref_channel_status", "status"),
         Index("ix_ref_channel_owner", "owner_staff_id"),
     )

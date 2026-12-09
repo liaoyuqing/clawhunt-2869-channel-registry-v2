@@ -46,13 +46,14 @@ migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
-tests/                        131 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集 2 条 + 状态机终态 3 条 + 端点与角色 2 条）
+migrations/versions/0009_uscc_charset_check.py
+tests/                        133 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 端点与角色 2 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
+scripts/verify_uscc_standalone.py  34 行零依赖校验（交叉核对权重）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
 scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
 scripts/gen_uscc_cases.py     用种子 20260909 现场生成 3 正 3 反并打印
-scripts/verify_uscc_standalone.py 零依赖精简版（22 行，纯标准库，打印六个布尔值）
 scripts/ac1_http_cases.py     把生成夹具逐个 POST，落 HTTP 状态码证据
 scripts/http_smoke.py         运行中实例的冒烟校验（带签名头）
 scripts/sign_request.py       打印一次请求的签名头与 curl 示例
@@ -66,7 +67,7 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0008，不需要 Docker、Redis。
+Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0009，不需要 Docker、Redis。
 `requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
@@ -92,7 +93,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0008；预期输出 `Running upgrade 0007_nonce_idempotency -> 0008_upload_nonce_unique`，
+迁移链为 0001 -> 0009；预期输出 `Running upgrade 0008_upload_nonce_unique -> 0009_uscc_charset_check`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -111,7 +112,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，131 条）：
+测试三种跑法（均 EXIT=0，133 条）：
 
 ```
 python -m pytest tests -q
@@ -244,8 +245,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：131 passed（SQLite 内存库）
-- pytest-pg16.log：131 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：133 passed（SQLite 内存库）
+- pytest-pg16.log：133 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

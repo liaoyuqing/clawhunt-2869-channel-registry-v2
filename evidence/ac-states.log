@@ -6,21 +6,21 @@ AC1	owner_staff_id 同组织/在职校验	3 条通过	跨组织 422、幽灵 id 
 AC1	服务端不做隐式归一化：空格、小写各返回 422，合法值原样入库	3 条（2×422 + 1×201）	test_uscc_with_surrounding_space_is_422 / test_uscc_lowercase_is_422 / test_uscc_valid_value_is_stored_verbatim	evidence/ac1-pytest.log
 AC1	纯标准库最小复现（6 码）	RESULT: PASS	min=RESULT: PASS cases=6 positive=3 negative=3	evidence/uscc-min.log
 AC1	纯标准库离线校验器（6 码 + 930 变异 + 4 公开）	RESULT: PASS	RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4, EXIT=0	evidence/uscc-offline.log
-AC2	协议到期当天扫描后渠道方为 suspended	全部通过	9 passed in 3.28s, EXIT=0	evidence/ac2-expiry.log
-AC2	到期扫描条件更新 rowcount=1，只置一次 suspended	test_expiry_job_marks_suspended_on_expiry_day	9 passed in 3.28s, EXIT=0	evidence/ac2-expiry.log
-AC2	到期前 30 天生成提醒且幂等（重复扫描不新增）	test_reminder_30_days_before_expiry_creates_notification	9 passed in 3.28s, EXIT=0	evidence/ac2-expiry.log
-AC3	非 channel_manager 调用审核接口返回 403	全部通过	13 passed in 3.53s, EXIT=0	evidence/ac3-rbac.log
-AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	6 passed in 2.01s, EXIT=0	evidence/ac4-can-submit.log
-范围	状态机与审计日志	全部通过	11 passed in 3.40s, EXIT=0	evidence/scope-state-machine.log
+AC2	协议到期当天扫描后渠道方为 suspended	全部通过	9 passed in 3.72s, EXIT=0	evidence/ac2-expiry.log
+AC2	到期扫描条件更新 rowcount=1，只置一次 suspended	test_expiry_job_marks_suspended_on_expiry_day	9 passed in 3.72s, EXIT=0	evidence/ac2-expiry.log
+AC2	到期前 30 天生成提醒且幂等（重复扫描不新增）	test_reminder_30_days_before_expiry_creates_notification	9 passed in 3.72s, EXIT=0	evidence/ac2-expiry.log
+AC3	非 channel_manager 调用审核接口返回 403	全部通过	13 passed in 3.16s, EXIT=0	evidence/ac3-rbac.log
+AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	6 passed in 2.31s, EXIT=0	evidence/ac4-can-submit.log
+范围	状态机与审计日志	全部通过	11 passed in 3.16s, EXIT=0	evidence/scope-state-machine.log
 范围	suspended 可由 terminate 直接转到 terminated，条件更新冲突时 409	2 条通过	test_state_machine_suspended_to_terminated / test_suspended_terminate_rowcount_guard	evidence/scope-state-machine.log
-范围	合作协议有效期与单条 upsert	全部通过	6 passed in 2.78s, EXIT=0	evidence/scope-agreement.log
-范围	协议 version：stale 409、并发两次终止只生效一次	6 条中含 2 条 version	6 passed in 2.78s, EXIT=0	evidence/scope-agreement.log
-范围	签名头与服务端角色查表（401/403/409）	全部通过	21 passed in 3.04s, EXIT=0	evidence/scope-signature.log
-范围	query 规范化：合法/乱序 200，改值/增删 401	21 条中含 5 条 query	21 passed in 3.04s, EXIT=0	evidence/scope-signature.log
-范围	nonce 幂等只缓存 2xx：2xx 重放同 body + X-Idempotent-Replay，4xx 重试 409 replayed_status	2 条用例	21 passed in 3.04s, EXIT=0	evidence/scope-signature.log
-范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 1.21s, EXIT=0	evidence/scope-key-lifecycle.log
+范围	合作协议有效期与单条 upsert	全部通过	6 passed in 4.12s, EXIT=0	evidence/scope-agreement.log
+范围	协议 version：stale 409、并发两次终止只生效一次	6 条中含 2 条 version	6 passed in 4.12s, EXIT=0	evidence/scope-agreement.log
+范围	签名头与服务端角色查表（401/403/409）	全部通过	21 passed in 3.85s, EXIT=0	evidence/scope-signature.log
+范围	query 规范化：合法/乱序 200，改值/增删 401	21 条中含 5 条 query	21 passed in 3.85s, EXIT=0	evidence/scope-signature.log
+范围	nonce 幂等只缓存 2xx：2xx 重放同 body + X-Idempotent-Replay，4xx 重试 409 replayed_status	2 条用例	21 passed in 3.85s, EXIT=0	evidence/scope-signature.log
+范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 1.68s, EXIT=0	evidence/scope-key-lifecycle.log
 范围	资质上传按魔数判定类型、10 MiB 上限、只落 key 与 sha256	3 条通过	test_upload_rejects_non_pdf_magic / test_upload_rejects_oversize / test_upload_stores_sha256_not_bytes	evidence/scope-upload-signature.log
 范围	签名统一入口 verify_actor_signature 用 hmac.compare_digest；nonce UNIQUE(actor_id,nonce)	2 条通过	test_signature_compare_is_constant_time / test_nonce_unique_per_actor	evidence/scope-upload-signature.log
 范围	自包含状态机/到期/RBAC 内核	3 正 1 反	pending_review approve channel_manager -> (True, 'active') | active scan_expiry system -> (True, 'suspended') | active submit_report staff -> (True, 'allowed') | pending_review approve staff -> (False, '403 role channel_manager is required')	evidence/core-kernel.log
-整体	SQLite 全量用例	全部通过	131 passed in 18.40s, EXIT=0	evidence/pytest-sqlite.log
-整体	PostgreSQL 16.16 全量用例	全部通过	131 passed in 199.55s	evidence/pytest-pg16.log
+整体	SQLite 全量用例	全部通过	133 passed in 20.93s, EXIT=0	evidence/pytest-sqlite.log
+整体	PostgreSQL 16.16 全量用例	全部通过	133 passed in 209.12s	evidence/pytest-pg16.log
