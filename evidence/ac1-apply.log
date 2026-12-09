@@ -13,3 +13,5 @@ kind=public uscc=91330100799655058B expected_check=B computed_check=B position=1
 kind=public uscc=91440300708461136T expected_check=T computed_check=T position=18 status=201 expected_status=201 body={"id":"38f1cdef-5160-46db-9dd3-3142ea7b9892","channel_no":"CH-20261209-4FADF5","name":"虚构渠道服务社103","partner_type":"agency","uscc":"91440300708461136T","contact_name":"联系人甲","contac
 kind=public uscc=914403001922038216 expected_check=6 computed_check=6 position=18 status=201 expected_status=201 body={"id":"73b4d2a9-a0b8-4cd8-909d-e40cd6898fa2","channel_no":"CH-20261209-CF7120","name":"虚构渠道服务社104","partner_type":"agency","uscc":"914403001922038216","contact_name":"联系人甲","contac
 CHECK=PASS
+
+wrote=ac1-apply.log
