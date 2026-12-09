@@ -21,6 +21,17 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("active", "terminate"): "terminated",
     ("suspended", "terminate"): "terminated",
 }
+TERMINAL: frozenset[str] = frozenset({"rejected", "terminated"})
+
+
+def assert_transition(status: str, action: str) -> str:
+    """Return the next status; terminal or unknown transitions raise."""
+    if status in TERMINAL:
+        raise InvalidTransition(f"status {status} is terminal")
+    target = TRANSITIONS.get((status, action))
+    if target is None:
+        raise InvalidTransition(f"action {action} is not allowed for status {status}")
+    return target
 
 
 class _LostRace(Exception):
@@ -134,11 +145,7 @@ def _apply_transition(
     *,
     settle_after_termination: bool | None = None,
 ) -> Channel:
-    new_status = TRANSITIONS.get((channel.status, action))
-    if new_status is None:
-        raise InvalidTransition(
-            f"action {action} is not allowed for status {channel.status}"
-        )
+    new_status = assert_transition(channel.status, action)
     previous = channel.status
     channel.status = new_status
     if new_status == "terminated":
@@ -208,10 +215,7 @@ def terminate(
     agreement_version: int | None = None,
 ) -> Channel:
     channel = get_channel(session, channel_id)
-    if TRANSITIONS.get((channel.status, "terminate")) is None:
-        raise InvalidTransition(
-            f"action terminate is not allowed for status {channel.status}"
-        )
+    assert_transition(channel.status, "terminate")
     previous = channel.status
     agreement = session.scalar(
         select(ChannelAgreement).where(

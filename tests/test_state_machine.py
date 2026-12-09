@@ -122,3 +122,38 @@ def test_suspended_terminate_rowcount_guard(make_channel, manager, session) -> N
         select(ChannelAuditLog).where(ChannelAuditLog.action == "terminate")
     ).all()
     assert terminations == []
+
+
+def test_pending_review_rejection_sets_rejected(make_channel, manager, session) -> None:
+    channel_id = make_channel()
+    response = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "reject", "reason": "材料不齐，退回"},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "rejected"
+    audit = session.scalars(
+        select(ChannelAuditLog).where(ChannelAuditLog.action == "reject")
+    ).one()
+    assert (audit.from_status, audit.to_status) == ("pending_review", "rejected")
+
+
+def test_rejected_is_terminal(make_channel, manager) -> None:
+    from app.services.channels import TERMINAL, assert_transition
+    from app.services.errors import InvalidTransition
+
+    assert "rejected" in TERMINAL
+    with pytest.raises(InvalidTransition):
+        assert_transition("rejected", "approve")
+    channel_id = make_channel()
+    rejected = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "reject", "reason": "材料不齐，退回"},
+    )
+    assert rejected.status_code == 200
+    response = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/resume",
+        {"reason": "核实后恢复合作"},
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "invalid_transition"

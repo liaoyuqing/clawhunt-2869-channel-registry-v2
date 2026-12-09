@@ -46,12 +46,13 @@ migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
-tests/                        126 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集 2 条）
+tests/                        129 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集 2 条 + 状态机终态 3 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
 scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
 scripts/gen_uscc_cases.py     用种子 20260909 现场生成 3 正 3 反并打印
+scripts/verify_uscc_standalone.py 零依赖精简版（22 行，纯标准库，打印六个布尔值）
 scripts/ac1_http_cases.py     把生成夹具逐个 POST，落 HTTP 状态码证据
 scripts/http_smoke.py         运行中实例的冒烟校验（带签名头）
 scripts/sign_request.py       打印一次请求的签名头与 curl 示例
@@ -110,7 +111,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，126 条）：
+测试三种跑法（均 EXIT=0，129 条）：
 
 ```
 python -m pytest tests -q
@@ -179,7 +180,7 @@ active 或 suspended --terminate--> terminated（终态）
 `tests/test_uscc_public.py` 断言每个样例 computed == expected 且 `validate_uscc` 通过；
 另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）；并断言 `CHARSET` 恰为上述 31 个字符（difflib 无差异），对 31 个字符逐一构造合法码，含 G 的码正常受理。
 
-`scripts/gen_uscc_cases.py` 复用同一生成函数，逐行打印六个码的期望与实际校验结果（六行全部符合预期时 EXIT=0）：
+`scripts/gen_uscc_cases.py` 复用同一生成函数，逐行打印六个码的期望与实际校验结果（六行全部符合预期时 EXIT=0）；`scripts/verify_uscc_standalone.py` 是同算法零依赖精简版，不 clone 也能运行并打印六行布尔值：
 
 ```
 python scripts/gen_uscc_cases.py
@@ -243,8 +244,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：126 passed（SQLite 内存库）
-- pytest-pg16.log：126 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：129 passed（SQLite 内存库）
+- pytest-pg16.log：129 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

@@ -30,4 +30,4 @@ tests/test_actor_signature.py::test_request_log_never_contains_secret PASSED [ 9
 tests/test_actor_signature.py::test_same_nonce_and_body_returns_the_first_response PASSED [ 95%]
 tests/test_actor_signature.py::test_same_nonce_with_a_different_body_is_409 PASSED [100%]
 
-============================= 21 passed in 2.32s ==============================
+============================= 21 passed in 4.30s ==============================

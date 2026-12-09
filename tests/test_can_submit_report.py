@@ -33,3 +33,13 @@ def test_eligibility_endpoint_mirrors_function(make_channel, manager) -> None:
     assert response.status_code == 200
     assert response.json()["can_submit_report"] is False
     assert response.json()["status"] == "suspended"
+
+
+def test_can_submit_report_false_for_rejected(make_channel, session, manager) -> None:
+    channel_id = make_channel()
+    rejected = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "reject", "reason": "材料不齐，退回"},
+    )
+    assert rejected.status_code == 200
+    assert can_submit_report(session, uuid.UUID(channel_id)) is False

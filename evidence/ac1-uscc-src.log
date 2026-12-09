@@ -19,4 +19,4 @@ tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[FQCEW659BPQD60
 tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[EJ7BG7FWWUHF6PL71N-EJ7BG7FWWUHF6PL71K-K] PASSED [ 90%]
 tests/test_ac1_uscc.py::test_charset_error_is_not_reported_as_check_digit PASSED [100%]
 
-============================= 10 passed in 1.51s ==============================
+============================= 10 passed in 2.23s ==============================
