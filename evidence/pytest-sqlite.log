@@ -94,4 +94,4 @@ tests/test_uscc_public.py::test_public_sample_matches_the_published_check_charac
 tests/test_uscc_public.py::test_every_other_check_character_is_rejected PASSED [ 98%]
 tests/test_uscc_public.py::test_public_samples_have_distinct_prefixes PASSED [100%]
 
-============================= 85 passed in 4.99s ==============================
+============================= 85 passed in 4.56s ==============================

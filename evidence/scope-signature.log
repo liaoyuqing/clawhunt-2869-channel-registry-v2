@@ -25,4 +25,4 @@ tests/test_actor_signature.py::test_added_query_parameter_is_401 PASSED  [ 87%]
 tests/test_actor_signature.py::test_removed_query_parameter_is_401 PASSED [ 93%]
 tests/test_actor_signature.py::test_query_parameter_order_is_normalized PASSED [100%]
 
-============================= 16 passed in 0.60s ==============================
+============================= 16 passed in 0.57s ==============================
