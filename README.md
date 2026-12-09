@@ -14,7 +14,7 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 实现的渠道方全生命周�
 | 暂停 / 恢复 / 终止 | `POST .../suspend`、`/resume`、`/terminate` |
 | 合作协议上传与有效期 | `PUT /api/admin/ref/channels/{id}/agreement` |
 | USCC 校验（GB 32100-2016） | `app/uscc.py`、`scripts/verify_uscc_offline.py` |
-| 签名鉴权、服务端角色查表、一次性签名 | `app/security.py`、`ref_actor`、`ref_actor_nonce` |
+| 签名鉴权、服务端角色查表、nonce 幂等重放 | `app/security.py`、`ref_actor`、`ref_actor_nonce` |
 | 状态机与审计日志 | `app/services/channels.py`、`app/services/audit.py` |
 | 到期提醒 + 到期当天自动暂停 | `app/services/expiry.py`、`app/tasks/expiry_worker.py` |
 | 报备准入判断 | `app/services/reports.py` 的 `can_submit_report` |

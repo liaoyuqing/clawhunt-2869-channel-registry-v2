@@ -1,9 +1,11 @@
-200 https://api.github.com/repos/liaoyuqing/clawhunt-2869-channel-registry-v2
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/README.md
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/app/security.py
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/docs/s2-iam-contract.md
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/scripts/verify_uscc_offline.py
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/evidence/ac-states.log
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/evidence/uscc-offline.log
-200 https://codeload.github.com/liaoyuqing/clawhunt-2869-channel-registry-v2/tar.gz/refs/heads/main
-200 https://github.com/liaoyuqing/clawhunt-2869-channel-registry-v2
+ANON_ACCESS anonymous curl.exe, no auth headers
+repo=https://github.com/liaoyuqing/clawhunt-2869-channel-registry-v2
+api_repo=200 private=false default_branch=main
+raw_README=200
+raw_app_uscc=200
+raw_tests_test_ac1_uscc=200
+raw_evidence_ac_states=200
+raw_evidence_uscc_offline=200
+codeload_main=200
+github_html=200
+note=raw.githubusercontent.com 偶发连接重置，重试后均为 200；状态码为最终一次结果
