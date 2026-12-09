@@ -21,7 +21,8 @@ def test_suspend_resume_roundtrip(make_channel, manager, session) -> None:
     assert resumed.status_code == 200
     assert resumed.json()["status"] == "active"
     actions = session.scalars(select(ChannelAuditLog.action)).all()
-    assert actions == ["apply", "approve", "suspend", "resume"]
+    # Audit row order is not a contract: PostgreSQL may give equal timestamps.
+    assert sorted(actions) == sorted(["apply", "approve", "suspend", "resume"])
 
 
 def test_pending_channel_cannot_be_suspended(make_channel, manager) -> None:

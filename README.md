@@ -71,7 +71,7 @@ Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于�
 | --- | --- |
 | `DATABASE_URL` | 服务连接串；缺省为 PostgreSQL 16 占位串，不含口令，启动前必须覆盖 |
 | `TEST_DATABASE_URL` | PostgreSQL 测试连接串；设置后要求该 schema 已由迁移建表 |
-| `TEST_SQLITE_URL` | 仅离线单测：显式设为 `sqlite+pysqlite://` 才使用内存库 |
+| `TEST_SQLITE_URL` | 仅离线单测：显式 SQLite URL；未设置时裸跑 pytest 自动用内存库 |
 | `REF_ORG_ID` / `REF_SITE_ID` | 缺省组织与站点 UUID |
 | `REMINDER_WINDOW_DAYS` | 到期提醒窗口，缺省 30 |
 | `APP_ACTOR_KEYS` | 种子脚本读取的 JSON：actor_id 到密钥（或 {role, secret}）；缺失即拒绝写入 |
@@ -106,12 +106,15 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-离线单测（显式 SQLite，无需外部服务，91 条）：
+测试三种跑法（均 EXIT=0，91 条）：
 
 ```
-set TEST_SQLITE_URL=sqlite+pysqlite://
+python -m pytest tests -q
+set TEST_SQLITE_URL=sqlite+pysqlite:///./t.db
 python -m pytest tests -q
 ```
+
+裸跑不设任何数据库变量时，`tests/conftest.py` 自动使用 SQLite 内存库并打印一行说明；这只影响测试，应用运行期 `DATABASE_URL` 缺省仍是 PostgreSQL 16 占位串。
 
 PostgreSQL 16（迁移建表后跑同一套用例）：
 

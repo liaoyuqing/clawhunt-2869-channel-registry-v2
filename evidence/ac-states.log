@@ -1,4 +1,4 @@
-AC	状态项	期望值	实测值	证据文件
+﻿AC	状态项	期望值	实测值	证据文件
 AC1	USCC 校验位错误时申请返回 422（3 正例 201 / 3 反例 422）	3×201 + 3×422	正例 3/3 返回 201，反例 3/3 返回 422，CHECK=PASS, EXIT=0	evidence/ac1-apply.log
 AC1	静态夹具 3 正例 3 反例；种子 20260909 复现（分布样本 20260910）	CHECK=OK	CHECK=OK; frozen_match=True; distribution=count:200 valid:5 invalid:195 seed:20260910, EXIT=0	evidence/uscc-cases.log
 AC1	国标公开样例校验位对拍	4/4 201	公开样例 4/4 返回 201，computed==expected，EXIT=0	evidence/uscc-cases.log、evidence/ac1-apply.log
@@ -16,4 +16,4 @@ AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	5 p
 范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 0.19s, EXIT=0	evidence/scope-key-lifecycle.log
 范围	自包含状态机/到期/RBAC 内核	3 正 1 反	pending_review approve channel_manager -> (True, 'active') | active scan_expiry system -> (True, 'suspended') | active submit_report staff -> (True, 'allowed') | pending_review approve staff -> (False, '403 role channel_manager is required')	evidence/core-kernel.log
 整体	SQLite 全量用例	全部通过	91 passed in 4.22s, EXIT=0	evidence/pytest-sqlite.log
-整体	PostgreSQL 16.16 全量用例	全部通过	91 passed in 130.90s	evidence/pytest-pg16.log
+整体	PostgreSQL 16.16 全量用例	全部通过	91 passed in 127.41s	evidence/pytest-pg16.log

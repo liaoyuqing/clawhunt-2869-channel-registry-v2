@@ -21,7 +21,7 @@ All configuration comes from environment variables; there is no default key.
 | Variable | Required | Meaning |
 | --- | --- | --- |
 | DATABASE_URL | production | SQLAlchemy URL; default is a PostgreSQL 16 placeholder, override before start |
-| TEST_SQLITE_URL | offline tests only | set to `sqlite+pysqlite://` to opt into the in-memory engine |
+| TEST_SQLITE_URL | offline tests only | explicit SQLite URL; bare pytest falls back to in-memory SQLite when unset |
 | REF_ORG_ID / REF_SITE_ID | seed | org/site UUID attached to seeded actors |
 | APP_ACTOR_KEYS | seed only | JSON object actor_id -> secret (or {role, secret}); seed_actors.py refuses to run without it |
 | APP_ACTOR_SECRET / APP_ACTOR_KEY_ID | CLI only | used by scripts/sign_request.py; never committed |
@@ -42,11 +42,12 @@ set TEST_SQLITE_URL=sqlite+pysqlite://
 python -m pytest tests -q
 ```
 
-SQLite is never the runtime default: it is enabled only by an explicit
-`TEST_SQLITE_URL=sqlite+pysqlite://`, for machines without PostgreSQL. Production
-and acceptance always use PostgreSQL 16.16 through `DATABASE_URL`. Setting
-`TEST_DATABASE_URL` runs the same suite on PostgreSQL; the schema must already be
-migrated (`alembic upgrade head`).
+SQLite is never the runtime default: production and acceptance always use
+PostgreSQL 16.16 through `DATABASE_URL`. For tests, a bare `pytest -q` with no
+`TEST_DATABASE_URL` and no `TEST_SQLITE_URL` falls back to an in-memory SQLite
+database and prints one notice; explicit `TEST_SQLITE_URL` uses that SQLite URL.
+Setting `TEST_DATABASE_URL` runs the same suite on PostgreSQL; the schema must
+already be migrated (`alembic upgrade head`).
 
 ## PostgreSQL path
 

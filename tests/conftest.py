@@ -37,11 +37,13 @@ ACTOR_KEY_IDS = {actor_id: "test-" + secrets.token_hex(8) for actor_id in ACTOR_
 
 @pytest.fixture(scope="session")
 def engine():
-    url = os.getenv("TEST_DATABASE_URL") or os.getenv("TEST_SQLITE_URL")
-    if not url:
-        raise RuntimeError(
-            "set TEST_DATABASE_URL (PostgreSQL 16) for integration tests or "
-            "TEST_SQLITE_URL=sqlite+pysqlite:// for offline unit tests"
+    postgres_url = os.getenv("TEST_DATABASE_URL")
+    url = postgres_url or os.getenv("TEST_SQLITE_URL") or "sqlite+pysqlite:///:memory:"
+    if not postgres_url and not os.getenv("TEST_SQLITE_URL"):
+        print(
+            "no database env var: using SQLite offline mode; "
+            "set TEST_DATABASE_URL for PostgreSQL 16 integration tests",
+            flush=True,
         )
     if url.startswith("sqlite"):
         eng = create_engine(
