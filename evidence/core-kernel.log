@@ -1,0 +1,4 @@
+pending_review approve channel_manager -> (True, 'active')
+active scan_expiry system -> (True, 'suspended')
+active submit_report staff -> (True, 'allowed')
+pending_review approve staff -> (False, '403 role channel_manager is required')

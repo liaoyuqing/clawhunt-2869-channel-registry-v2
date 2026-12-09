@@ -25,6 +25,8 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 实现的渠道方全生命周�
 app/api/ref_channels.py       自助申请、报备准入查询
 app/api/admin_channels.py     管理端列表、审核、状态变更、协议
 app/services/channels.py      状态机、申请、审核、协议
+app/services/owners.py        owner_staff_id 同组织/在职校验
+app/services/state.py         状态机/到期/RBAC 的等价内核
 app/services/expiry.py        协议到期扫描（提醒 + 条件更新暂停）
 app/services/nonce.py         过期 nonce 清理
 app/services/reports.py       can_submit_report
@@ -40,9 +42,10 @@ migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
-tests/                        86 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
+tests/                        89 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
+scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
 scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
 scripts/gen_uscc_cases.py     说明性脚本：用种子 20260909 复现静态夹具
 scripts/ac1_http_cases.py     把静态夹具逐个 POST，落 HTTP 状态码证据
@@ -102,7 +105,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-SQLite 内存库（默认，无需外部服务，86 条）：
+SQLite 内存库（默认，无需外部服务，89 条）：
 
 ```
 python -m pytest tests -q
@@ -118,14 +121,16 @@ python -m pytest tests -q
 ```
 
 AC1 的 6 个码来自 `tests/fixtures/uscc_cases.py` 的静态夹具（含 expected_status），
-`tests/test_apply.py` 直接读取，不依赖随机脚本执行；生成脚本只用于说明夹具来源并用固定种子复现。
+`tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
+3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（校验位替换、字符集外 Z、截断 17 位），
+生成脚本只用于说明夹具来源并复现。
 `pytest.ini` 已关闭缓存目录，仓库不留 `__pycache__` 与 `.pytest_cache`。
 
 ## 6. 接口与状态机
 
 | 方法 | 路径 | 角色 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；USCC 校验位错误返回 422 |
+| POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；USCC 校验位错误返回 422；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
 | GET | `/api/admin/ref/channels` | 任意已签名主体 | 按 status / partner_type / owner_staff_id / 协议到期区间筛选 |
 | POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录 |
 | POST | `/api/admin/ref/channels/{id}/suspend` | channel_manager | active 转 suspended，必填原因 |
@@ -167,13 +172,15 @@ active 或 suspended --terminate--> terminated（终态）
 ```
 python scripts/gen_uscc_cases.py --seed 20260909 --positive 3 --negative 3 --count 200 --http
 python scripts/ac1_http_cases.py
+python scripts/core_kernel.py
 ```
 
 ## 8. 到期提醒与自动暂停
 
 `app/services/expiry.py` 的 `scan_agreement_expiry(session, today=None, window_days=None)`：
 
-- 协议到期前 30 天内，为 owner_staff_id 生成一条提醒记录（渠道、类型、到期日三者唯一，同日重跑不重复）；
+- 协议到期前 30 天内，只为已通过同组织/在职校验的 owner_staff_id 生成一条提醒记录
+  （渠道、类型、到期日三者唯一，同日重跑不重复）；
 - 协议到期当天（valid_to 等于 today）且渠道方为 active 时置为 suspended，并写审计日志；
 - 状态写为条件更新：`WHERE id=? AND status='active' AND deleted_at IS NULL`，协议行同时以
   `WHERE version=:expected` 递增版本；两处 rowcount 都必须为 1，任一为 0 就回滚 savepoint，
@@ -224,11 +231,12 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：86 passed（SQLite 内存库）
-- pytest-pg16.log：86 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：89 passed（SQLite 内存库）
+- pytest-pg16.log：89 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
-- ac1-apply.log：静态夹具 3×201 + 3×422，公开样例另 4×201
+- ac1-apply.log：静态夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
+- core-kernel.log：状态机/到期/RBAC 内核 3 正 1 反输出
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
 - alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束

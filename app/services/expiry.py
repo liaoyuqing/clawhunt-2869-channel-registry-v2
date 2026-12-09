@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import Channel, ChannelAgreement, ChannelReminder
-from . import audit
+from . import audit, owners
 
 REMINDER_KIND = "agreement_expiry_30d"
 
@@ -93,7 +93,11 @@ def scan_agreement_expiry(
     for channel, agreement in rows:
         result.scanned += 1
         days_left = (agreement.valid_to - today).days
-        if 0 <= days_left <= window and channel.owner_staff_id:
+        if (
+            0 <= days_left <= window
+            and channel.owner_staff_id
+            and owners.owner_in_org(session, channel.org_id, channel.owner_staff_id)
+        ):
             already = session.scalar(
                 select(ChannelReminder.id).where(
                     ChannelReminder.channel_id == channel.id,

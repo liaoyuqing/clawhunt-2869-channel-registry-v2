@@ -7,4 +7,3 @@
 200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/evidence/uscc-offline.log
 200 https://codeload.github.com/liaoyuqing/clawhunt-2869-channel-registry-v2/tar.gz/refs/heads/main
 200 https://github.com/liaoyuqing/clawhunt-2869-channel-registry-v2
-note github_web returned HTTP 200; curl exited 1 only because the local egress reset the connection after the status line. raw and codeload are the authoritative anonymous endpoints.

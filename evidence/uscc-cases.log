@@ -1,17 +1,17 @@
 seed=20260909
-generated_total=81
+generated_total=6
 frozen_match=True
 requested_positive=3
 requested_negative=3
 accepted_positive=3
 rejected_negative=3
-kind      uscc                 computed expected provided status outcome
-positive  9N251CPL40HN0MRJUF   F        F        F        201    ACCEPTED
-positive  A9EHH71AQ1AJM4FLXN   N        N        N        201    ACCEPTED
-positive  GBL4W1PJ85UQ3X00NK   K        K        K        201    ACCEPTED
-negative  225QH3F09MN07MUPJF   7        7        F        422    REJECTED (USCC check digit mismatch: expected 7)
-negative  QCEW659BPQD60FWTEJ   A        A        J        422    REJECTED (USCC check digit mismatch: expected A)
-negative  7BG7FWWUHF6PL715X1   K        K        1        422    REJECTED (USCC check digit mismatch: expected K)
+kind      uscc                 computed expected provided status derived_from         mutation_rule
+positive  225QH3F09MN07MUPJ7   7        7        7        201    -                    none
+positive  FQCEW659BPQD60FWTD   D        D        D        201    -                    none
+positive  EJ7BG7FWWUHF6PL71K   K        K        K        201    -                    none
+negative  225QH3F09MN07MUPJ8   7        7        8        422    225QH3F09MN07MUPJ7   check_digit_replacement
+negative  FQCEW6Z9BPQD60FWTD   n/a      D        Z        422    FQCEW659BPQD60FWTD   charset_outside
+negative  EJ7BG7FWWUHF6PL71    K        K                 422    EJ7BG7FWWUHF6PL71K   truncated_17
 distribution=count:200 valid:5 invalid:195 seed:20260910
 public_samples=4/4 (separate from AC1 3+3, not counted)
 CHECK=OK

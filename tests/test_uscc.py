@@ -19,10 +19,17 @@ def test_three_valid_codes_pass(code: str) -> None:
     assert code[17] == check_digit(code[:17])
 
 
-@pytest.mark.parametrize("code", CASES["negative"])
-def test_three_bad_check_digits_rejected(code: str) -> None:
-    with pytest.raises(UsccError, match="check digit mismatch"):
-        validate_uscc(code)
+@pytest.mark.parametrize("row", CASES["negative_detail"])
+def test_three_bad_check_digits_rejected(row: dict[str, str]) -> None:
+    expected_message = {
+        "check_digit_replacement": "check digit mismatch",
+        "charset_outside": "outside GB 32100-2016 charset",
+        "truncated_17": "exactly 18",
+    }[row["mutation_rule"]]
+    with pytest.raises(UsccError) as caught:
+        validate_uscc(row["uscc"])
+    assert expected_message in str(caught.value)
+    assert validate_uscc(row["derived_from"]) == row["derived_from"]
 
 
 def test_length_and_charset_are_enforced() -> None:

@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     cases = generate_cases(SEED)
     lines: list[str] = [
         f"seed={cases['seed']}",
-        f"generated_total={cases['examined']}",
+        f"generated_total={cases['generated_total']}",
         f"accepted_positive={len(cases['positive'])}",
         f"rejected_negative={len(cases['negative'])}",
     ]
@@ -118,8 +118,9 @@ def main(argv: list[str] | None = None) -> int:
                 expected_status = 201 if kind == "positive" else 422
                 row = detail.get(code, {})
                 line = (
-                    f"kind={kind} uscc={code} expected_check={row.get('expected', code[17])} "
-                    f"provided={row.get('provided', code[17])} position=18 "
+                    f"kind={kind} uscc={code} expected_check={row['expected'] if 'expected' in row else code[17]} "
+                    f"provided={row['provided'] if 'provided' in row else code[17]} position={row.get('position', '18')} "
+                    f"derived_from={row.get('derived_from', '-')} rule={row.get('mutation_rule', 'none')} "
                     f"status={response.status_code} expected_status={expected_status} "
                     f"body={response.text[:180]}"
                 )
@@ -134,8 +135,13 @@ def main(argv: list[str] | None = None) -> int:
                         continue
                     if problem.get("loc", [])[-1:] != ["uscc"]:
                         ok = False
-                    if "check digit mismatch" not in problem.get("msg", ""):
-                        ok = False
+                    msg = problem.get("msg", "")
+                    if row.get("mutation_rule") == "check_digit_replacement":
+                        ok = ok and "check digit mismatch" in msg
+                    elif row.get("mutation_rule") == "charset_outside":
+                        ok = ok and "outside GB 32100-2016 charset" in msg
+                    else:
+                        ok = ok and "exactly 18" in msg
         for index, (code, expected) in enumerate(PUBLIC_CASES, start=1):
             response = post_case(client, payload(code, 100 + index))
             lines.append(

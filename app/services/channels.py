@@ -10,8 +10,8 @@ from ..config import get_settings
 from ..models import Channel, ChannelAgreement, ChannelQualificationReview
 from ..schemas import AgreementIn, ChannelApplyIn
 from ..security import Actor
-from . import audit
-from .errors import Conflict, InvalidTransition, NotFound
+from . import audit, owners
+from .errors import Conflict, InvalidTransition, NotFound, OwnerStaffNotInOrg
 
 TRANSITIONS: dict[tuple[str, str], str] = {
     ("pending_review", "approve"): "active",
@@ -60,6 +60,10 @@ def create_application(session: Session, payload: ChannelApplyIn, actor: Actor) 
     if duplicate:
         raise Conflict("a channel with this USCC already exists")
     org, site = _scope(actor)
+    if payload.owner_staff_id and not owners.owner_in_org(session, org, payload.owner_staff_id):
+        raise OwnerStaffNotInOrg(
+            "owner_staff_id must be an active staff member of the same org"
+        )
     channel = Channel(
         channel_no=_unique_channel_no(session),
         name=payload.name,

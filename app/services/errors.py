@@ -23,3 +23,8 @@ class Conflict(DomainError):
 class InvalidTransition(DomainError):
     status_code = 409
     code = "invalid_transition"
+
+
+class OwnerStaffNotInOrg(DomainError):
+    status_code = 422
+    code = "OWNER_STAFF_NOT_IN_ORG"

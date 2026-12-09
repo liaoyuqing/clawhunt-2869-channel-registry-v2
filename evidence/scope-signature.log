@@ -2,27 +2,28 @@
 platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- <venv>
 hypothesis profile 'default'
 metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.4.2', 'pluggy': '1.7.0'}, 'Plugins': {'hypothesis': '6.170.27', 'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'timeout': '2.3.1', 'xdist': '3.6.1', 'schemathesis': '4.35.0', 'Faker': '40.69.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': '<local-path>'}
-rootdir: <workspace>7
+rootdir: <workspace>13
 configfile: pytest.ini
 plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collecting ... collected 16 items
+collecting ... collected 17 items
 
-tests/test_actor_signature.py::test_unsigned_request_is_401 PASSED       [  6%]
-tests/test_actor_signature.py::test_partial_headers_are_401 PASSED       [ 12%]
-tests/test_actor_signature.py::test_bad_signature_is_401 PASSED          [ 18%]
-tests/test_actor_signature.py::test_tampered_body_is_401 PASSED          [ 25%]
-tests/test_actor_signature.py::test_stale_timestamp_is_401 PASSED        [ 31%]
-tests/test_actor_signature.py::test_unknown_actor_is_401 PASSED          [ 37%]
-tests/test_actor_signature.py::test_role_header_mismatch_is_403 PASSED   [ 43%]
-tests/test_actor_signature.py::test_staff_role_in_headers_cannot_escalate PASSED [ 50%]
-tests/test_actor_signature.py::test_replayed_signature_is_409 PASSED     [ 56%]
-tests/test_actor_signature.py::test_omitting_role_header_keeps_server_side_role PASSED [ 62%]
-tests/test_actor_signature.py::test_omitting_role_header_cannot_escalate_staff PASSED [ 68%]
-tests/test_actor_signature.py::test_query_string_is_part_of_the_signature PASSED [ 75%]
-tests/test_actor_signature.py::test_changed_query_value_is_401 PASSED    [ 81%]
-tests/test_actor_signature.py::test_added_query_parameter_is_401 PASSED  [ 87%]
-tests/test_actor_signature.py::test_removed_query_parameter_is_401 PASSED [ 93%]
-tests/test_actor_signature.py::test_query_parameter_order_is_normalized PASSED [100%]
+tests/test_actor_signature.py::test_unsigned_request_is_401 PASSED       [  5%]
+tests/test_actor_signature.py::test_partial_headers_are_401 PASSED       [ 11%]
+tests/test_actor_signature.py::test_bad_signature_is_401 PASSED          [ 17%]
+tests/test_actor_signature.py::test_tampered_body_is_401 PASSED          [ 23%]
+tests/test_actor_signature.py::test_stale_timestamp_is_401 PASSED        [ 29%]
+tests/test_actor_signature.py::test_unknown_actor_is_401 PASSED          [ 35%]
+tests/test_actor_signature.py::test_role_header_mismatch_is_403 PASSED   [ 41%]
+tests/test_actor_signature.py::test_staff_role_in_headers_cannot_escalate PASSED [ 47%]
+tests/test_actor_signature.py::test_replayed_signature_is_409 PASSED     [ 52%]
+tests/test_actor_signature.py::test_omitting_role_header_keeps_server_side_role PASSED [ 58%]
+tests/test_actor_signature.py::test_omitting_role_header_cannot_escalate_staff PASSED [ 64%]
+tests/test_actor_signature.py::test_query_string_is_part_of_the_signature PASSED [ 70%]
+tests/test_actor_signature.py::test_changed_query_value_is_401 PASSED    [ 76%]
+tests/test_actor_signature.py::test_added_query_parameter_is_401 PASSED  [ 82%]
+tests/test_actor_signature.py::test_removed_query_parameter_is_401 PASSED [ 88%]
+tests/test_actor_signature.py::test_query_parameter_order_is_normalized PASSED [ 94%]
+tests/test_actor_signature.py::test_request_log_never_contains_secret PASSED [100%]
 
-============================= 16 passed in 0.53s ==============================
+============================= 17 passed in 0.51s ==============================

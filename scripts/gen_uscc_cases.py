@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cases = generate_cases(args.seed)
     print(f"seed={cases['seed']}")
-    print(f"generated_total={cases['examined']}")
+    print(f"generated_total={cases['generated_total']}")
     frozen = [row[1] for row in FROZEN_CASES]
     regenerated = cases["positive"] + cases["negative"]
     print(f"frozen_match={regenerated == frozen}")
@@ -43,7 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"requested_negative={args.negative}")
     print(f"accepted_positive={len(cases['positive'])}")
     print(f"rejected_negative={len(cases['negative'])}")
-    print(f"{'kind':9} {'uscc':20} {'computed':8} {'expected':8} {'provided':8} {'status':6} outcome")
+    print(
+        f"{'kind':9} {'uscc':20} {'computed':8} {'expected':8} {'provided':8} "
+        f"{'status':6} {'derived_from':20} mutation_rule"
+    )
 
     client = None
     post_case = None
@@ -63,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             for code in codes:
                 seq += 1
                 row = detail.get(code, {})
-                expected = row.get("expected", code[17])
+                expected = row["expected"] if "expected" in row else code[17]
                 status = ""
                 if post_case is not None:
                     response = post_case(client, payload(code, seq))
@@ -75,9 +78,17 @@ def main(argv: list[str] | None = None) -> int:
                     outcome = "ACCEPTED"
                 except UsccError as exc:
                     outcome = f"REJECTED ({exc})"
-                computed = check_digit(code[:17])
-                provided = row.get("provided", code[17])
-                print(f"{kind:9} {code:20} {computed:8} {expected:8} {provided:8} {status:6} {outcome}")
+                try:
+                    computed = check_digit(code[:17])
+                except UsccError:
+                    computed = "n/a"
+                provided = row["provided"] if "provided" in row else code[17]
+                derived = row.get("derived_from", "-")
+                rule = row.get("mutation_rule", "none")
+                print(
+                    f"{kind:9} {code:20} {computed:8} {expected:8} {provided:8} "
+                    f"{status:6} {derived:20} {rule}"
+                )
         public_ok = 0
         for code, expected in PUBLIC_CASES:
             seq += 1
