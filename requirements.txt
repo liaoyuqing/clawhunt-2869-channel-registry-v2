@@ -1,0 +1,11 @@
+# Runtime dependencies (versions are the ones exercised on Python 3.11.9).
+fastapi==0.165.2
+uvicorn==0.38.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+pydantic==2.14.4
+psycopg[binary]==3.3.9
+
+# Test dependencies.
+pytest==8.4.2
+httpx==0.28.1

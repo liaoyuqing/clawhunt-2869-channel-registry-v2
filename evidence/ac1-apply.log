@@ -1,0 +1,17 @@
+seed=20260909
+generated_total=81
+accepted_positive=3
+rejected_negative=3
+kind=positive uscc=9N251CPL40HN0MRJUF expected_check=F provided=F position=18 status=201 expected_status=201 body={"id":"bb27cf58-6701-4aa8-8ce5-27b300f43789","channel_no":"CH-20261209-C2A98B","name":"虚构渠道服务社1","partner_type":"agency","uscc":"9N251CPL40HN0MRJUF","contact_name":"联系人甲","contact_
+kind=positive uscc=A9EHH71AQ1AJM4FLXN expected_check=N provided=N position=18 status=201 expected_status=201 body={"id":"2ab05ee6-b580-4e07-9773-4c4f18f5b43e","channel_no":"CH-20261209-DE3115","name":"虚构渠道服务社2","partner_type":"agency","uscc":"A9EHH71AQ1AJM4FLXN","contact_name":"联系人甲","contact_
+kind=positive uscc=GBL4W1PJ85UQ3X00NK expected_check=K provided=K position=18 status=201 expected_status=201 body={"id":"e6ae384e-6e49-4ae1-8d95-80c7e0644895","channel_no":"CH-20261209-436B9A","name":"虚构渠道服务社3","partner_type":"agency","uscc":"GBL4W1PJ85UQ3X00NK","contact_name":"联系人甲","contact_
+kind=negative uscc=225QH3F09MN07MUPJF expected_check=7 provided=F position=18 status=422 expected_status=422 body={"detail":[{"type":"value_error","loc":["body","uscc"],"msg":"Value error, USCC check digit mismatch: expected 7","input":"225QH3F09MN07MUPJF","ctx":{"error":{}}}]}
+kind=negative uscc=QCEW659BPQD60FWTEJ expected_check=A provided=J position=18 status=422 expected_status=422 body={"detail":[{"type":"value_error","loc":["body","uscc"],"msg":"Value error, USCC check digit mismatch: expected A","input":"QCEW659BPQD60FWTEJ","ctx":{"error":{}}}]}
+kind=negative uscc=7BG7FWWUHF6PL715X1 expected_check=K provided=1 position=18 status=422 expected_status=422 body={"detail":[{"type":"value_error","loc":["body","uscc"],"msg":"Value error, USCC check digit mismatch: expected K","input":"7BG7FWWUHF6PL715X1","ctx":{"error":{}}}]}
+kind=public uscc=91350100M000100Y43 expected_check=3 computed_check=3 position=18 status=201 expected_status=201 body={"id":"f58a9a40-c1c8-48cc-a2cb-291bc7f20b3c","channel_no":"CH-20261209-6FFC3E","name":"虚构渠道服务社101","partner_type":"agency","uscc":"91350100M000100Y43","contact_name":"联系人甲","contac
+kind=public uscc=91330100799655058B expected_check=B computed_check=B position=18 status=201 expected_status=201 body={"id":"341b3c18-83e4-469b-9a48-a8a1e2a76b8b","channel_no":"CH-20261209-5E3F69","name":"虚构渠道服务社102","partner_type":"agency","uscc":"91330100799655058B","contact_name":"联系人甲","contac
+kind=public uscc=91440300708461136T expected_check=T computed_check=T position=18 status=201 expected_status=201 body={"id":"d29dca75-f143-45b1-a9f8-3b14d7145043","channel_no":"CH-20261209-E058B6","name":"虚构渠道服务社103","partner_type":"agency","uscc":"91440300708461136T","contact_name":"联系人甲","contac
+kind=public uscc=914403001922038216 expected_check=6 computed_check=6 position=18 status=201 expected_status=201 body={"id":"19c3b357-68ad-4aeb-b2cb-854cfa851dc2","channel_no":"CH-20261209-3F60C7","name":"虚构渠道服务社104","partner_type":"agency","uscc":"914403001922038216","contact_name":"联系人甲","contac
+CHECK=PASS
+
+wrote=ac1-apply.log

@@ -1,0 +1,53 @@
+# Environment matrix
+
+Versions this repository was actually exercised against:
+
+| Component | Version used | Notes |
+| --- | --- | --- |
+| Python | 3.11.9 | 3.11+ required (PEP 604 unions) |
+| FastAPI | 0.165.2 | pinned in requirements.txt |
+| SQLAlchemy | 2.1.10 | 2.x API only |
+| Alembic | 1.20.1 | migrations 0001 -> 0004 |
+| Pydantic | 2.14.4 | field_validator drives the 422 |
+| PostgreSQL | 16.16 | production target; local tests may use SQLite |
+| pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
+| psycopg | 3.3.9 (binary) | PostgreSQL driver |
+| pytest / httpx | 8.4.2 / 0.28.1 | test-only |
+
+## Runtime configuration
+
+All configuration comes from environment variables; there is no default key.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| DATABASE_URL | production | SQLAlchemy URL; omit for a local SQLite file |
+| REF_ORG_ID / REF_SITE_ID | seed | org/site UUID attached to seeded actors |
+| APP_ACTOR_KEYS | seed only | JSON object actor_id -> secret (or {role, secret}); seed_actors.py refuses to run without it |
+| APP_ACTOR_SECRET / APP_ACTOR_KEY_ID | CLI only | used by scripts/sign_request.py; never committed |
+| REMINDER_WINDOW_DAYS | optional | agreement reminder window, default 30 |
+
+Signing keys live in `ref_actor_key`; rotate with `scripts/rotate_actor_key.py --actor X`
+and purge nonces with `scripts/purge_nonces.py` (cron every 10 minutes is enough).
+
+## Offline path (no database)
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+python scripts/verify_uscc_offline.py
+python -m pytest tests -q
+```
+
+SQLite in-memory is the default for pytest; no PostgreSQL, Redis or Docker is
+needed. `TEST_DATABASE_URL` switches the tests to PostgreSQL, and then the
+schema must already be migrated (`alembic upgrade head`).
+
+## PostgreSQL path
+
+```bash
+python -m alembic upgrade head
+DATABASE_URL=postgresql+psycopg://user:pass@host:5432/db python -m uvicorn app.main:app --port 8000
+```
+
+An optional `docker-compose.yml` starts PostgreSQL 16 on port 5432 for local
+tests only. Do not use its password outside a developer machine.

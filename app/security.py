@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Annotated
+
+from fastapi import Depends, Header, HTTPException, Request, status
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from .db import get_db
+from .models import ActorAccount, ActorKey
+
+ROLE_CHANNEL_MANAGER = "channel_manager"
+ROLE_STAFF = "staff"
+
+# Signed request headers, same scheme as the operator services: the secret is
+# looked up per actor and key id server side; the role is read from ref_actor,
+# never from the header. X-Actor-Role is accepted only to detect a forged role.
+MAX_SKEW_SECONDS = 300
+
+
+@dataclass(frozen=True)
+class Actor:
+    user_id: str
+    role: str
+    org_id: str
+    site_id: str
+
+
+def body_sha256(body: bytes) -> str:
+    return hashlib.sha256(body).hexdigest()
+
+
+def build_signature(
+    secret: str,
+    actor_id: str,
+    method: str,
+    path: str,
+    body_sha256: str,
+    timestamp: int,
+    nonce: str,
+) -> str:
+    """HMAC-SHA256 over actor, request line, body hash, timestamp and nonce."""
+    message = "\n".join(
+        [actor_id, method.upper(), path, body_sha256, str(timestamp), nonce]
+    )
+    return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
+
+
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+
+
+async def current_actor(
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    x_actor_id: Annotated[str | None, Header(alias="X-Actor-Id")] = None,
+    x_actor_key_id: Annotated[str | None, Header(alias="X-Actor-Key-Id")] = None,
+    x_actor_ts: Annotated[str | None, Header(alias="X-Actor-Timestamp")] = None,
+    x_actor_nonce: Annotated[str | None, Header(alias="X-Actor-Nonce")] = None,
+    x_actor_sig: Annotated[str | None, Header(alias="X-Actor-Signature")] = None,
+    x_actor_role: Annotated[str | None, Header(alias="X-Actor-Role")] = None,
+) -> Actor:
+    if not all([x_actor_id, x_actor_key_id, x_actor_ts, x_actor_nonce, x_actor_sig]):
+        raise _unauthorized("signed actor headers are required")
+    account = session.scalar(
+        select(ActorAccount).where(
+            ActorAccount.actor_id == x_actor_id,
+            ActorAccount.active.is_(True),
+            ActorAccount.deleted_at.is_(None),
+        )
+    )
+    if account is None:
+        raise _unauthorized("unknown actor")
+    key = session.scalar(
+        select(ActorKey).where(
+            ActorKey.key_id == x_actor_key_id,
+            ActorKey.actor_id == x_actor_id,
+        )
+    )
+    if key is None:
+        raise _unauthorized("unknown actor key")
+    if key.retired_at is not None:
+        raise _unauthorized("KEY_RETIRED")
+    try:
+        timestamp = int(x_actor_ts)
+    except ValueError as exc:
+        raise _unauthorized("invalid actor timestamp") from exc
+    now = int(time.time())
+    if abs(now - timestamp) > MAX_SKEW_SECONDS:
+        raise _unauthorized("actor timestamp outside the allowed window")
+    raw = await request.body()
+    expected = build_signature(
+        key.secret_value, account.actor_id, request.method, request.url.path,
+        body_sha256(raw), timestamp, x_actor_nonce,
+    )
+    if not hmac.compare_digest(expected, x_actor_sig):
+        raise _unauthorized("actor signature mismatch")
+    if x_actor_role is not None and x_actor_role != account.role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="actor role header does not match the server-side record",
+        )
+    # Single-use signatures: the same bytes may not be replayed inside the window.
+    inserted = session.execute(
+        text(
+            "INSERT INTO ref_actor_nonce (signature, actor_id, seen_at) "
+            "VALUES (:signature, :actor_id, :seen_at) "
+            "ON CONFLICT (signature) DO NOTHING"
+        ),
+        {
+            "signature": x_actor_sig,
+            "actor_id": account.actor_id,
+            "seen_at": datetime.now(timezone.utc),
+        },
+    )
+    if inserted.rowcount != 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="REPLAYED_SIGNATURE",
+        )
+    session.commit()
+    return Actor(
+        user_id=account.actor_id,
+        role=account.role,
+        org_id=str(account.org_id),
+        site_id=str(account.site_id),
+    )
+
+
+def require_role(role: str):
+    def _dep(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
+        if actor.role != role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"role {role} is required",
+            )
+        return actor
+
+    return _dep
+
+
+require_channel_manager = require_role(ROLE_CHANNEL_MANAGER)

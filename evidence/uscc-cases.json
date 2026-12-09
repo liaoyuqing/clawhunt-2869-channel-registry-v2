@@ -1,0 +1,59 @@
+{
+  "cases": {
+    "seed": 20260909,
+    "examined": 81,
+    "positive": [
+      "9N251CPL40HN0MRJUF",
+      "A9EHH71AQ1AJM4FLXN",
+      "GBL4W1PJ85UQ3X00NK"
+    ],
+    "negative": [
+      "225QH3F09MN07MUPJF",
+      "QCEW659BPQD60FWTEJ",
+      "7BG7FWWUHF6PL715X1"
+    ],
+    "negative_detail": [
+      {
+        "uscc": "225QH3F09MN07MUPJF",
+        "expected": "7",
+        "provided": "F",
+        "position": "18"
+      },
+      {
+        "uscc": "QCEW659BPQD60FWTEJ",
+        "expected": "A",
+        "provided": "J",
+        "position": "18"
+      },
+      {
+        "uscc": "7BG7FWWUHF6PL715X1",
+        "expected": "K",
+        "provided": "1",
+        "position": "18"
+      }
+    ]
+  },
+  "public": [
+    [
+      "91350100M000100Y43",
+      "3"
+    ],
+    [
+      "91330100799655058B",
+      "B"
+    ],
+    [
+      "91440300708461136T",
+      "T"
+    ],
+    [
+      "914403001922038216",
+      "6"
+    ]
+  ],
+  "distribution": {
+    "count": 200,
+    "valid": 5,
+    "invalid": 195
+  }
+}

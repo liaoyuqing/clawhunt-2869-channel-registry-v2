@@ -1,0 +1,6 @@
+GET /healthz -> 200 {"status":"ok"}
+POST /api/ref/channels/apply (valid DW294JG8LQ60NW4X97) -> 201
+{"id":"4069971c-59a3-4fbf-9f5b-019a43acb502","channel_no":"CH-20261209-CF5C74","name":"虚构渠道服务社","partner_type":"agency","uscc":"DW294JG8LQ60NW4X97","contact_name":"联系人甲","contact_phone":"13800000000","status":"pending_review","owner_staff_id":null,"settle_after_termination":false,"created_at":"2026-
+POST /api/ref/channels/apply (bad check digit DW294JG8LQ60NW4X98) -> 422
+{"detail":[{"type":"value_error","loc":["body","uscc"],"msg":"Value error, USCC check digit mismatch: expected 7","input":"DW294JG8LQ60NW4X98","ctx":{"error":{}}}]}
+SMOKE=PASS

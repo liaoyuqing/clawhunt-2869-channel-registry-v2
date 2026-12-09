@@ -1,0 +1,6 @@
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_channel_registry, channel registry: channels, agreements, qualification reviews, audit, reminders
+INFO  [alembic.runtime.migration] Running upgrade 0001_channel_registry -> 0002_actor_account, actor accounts: server-side role and HMAC secret for signed requests
+INFO  [alembic.runtime.migration] Running upgrade 0002_actor_account -> 0003_actor_nonce, actor nonces and secret rotation timestamp
+INFO  [alembic.runtime.migration] Running upgrade 0003_actor_nonce -> 0004_actor_key, actor keys rotation table; removes the inline secret

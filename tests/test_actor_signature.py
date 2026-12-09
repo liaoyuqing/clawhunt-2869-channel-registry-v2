@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import time
+
+from app.models import Channel
+
+
+def test_unsigned_request_is_401(client, application_payload) -> None:
+    response = client.post("/api/ref/channels/apply", json=application_payload())
+    assert response.status_code == 401
+    assert response.json()["detail"] == "signed actor headers are required"
+
+
+def test_partial_headers_are_401(client, application_payload) -> None:
+    response = client.post(
+        "/api/ref/channels/apply",
+        json=application_payload(),
+        headers={"X-Actor-Id": "staff-1001"},
+    )
+    assert response.status_code == 401
+
+
+def test_bad_signature_is_401(manager, application_payload) -> None:
+    response = manager.post(
+        "/api/ref/channels/apply",
+        application_payload(),
+        signature="0" * 64,
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "actor signature mismatch"
+
+
+def test_tampered_body_is_401(manager, application_payload) -> None:
+    payload = application_payload()
+    body = manager._body(payload)
+    headers = manager.headers("POST", "/api/ref/channels/apply", body)
+    tampered = payload | {"contact_phone": "13900000000"}
+    response = manager._client.post(
+        "/api/ref/channels/apply", content=manager._body(tampered), headers=headers
+    )
+    assert response.status_code == 401
+
+
+def test_stale_timestamp_is_401(manager, application_payload) -> None:
+    response = manager.post(
+        "/api/ref/channels/apply",
+        application_payload(),
+        timestamp=int(time.time()) - 3600,
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "actor timestamp outside the allowed window"
+
+
+def test_unknown_actor_is_401(manager, application_payload) -> None:
+    response = manager.post(
+        "/api/ref/channels/apply",
+        application_payload(),
+        actor_id="staff-9999",
+        signing_secret="unknown",
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "unknown actor"
+
+
+def test_role_header_mismatch_is_403(manager, make_channel) -> None:
+    channel_id = make_channel()
+    response = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "approve", "reason": "伪造角色头测试"},
+        declared_role="staff",
+    )
+    assert response.status_code == 403
+    assert "does not match" in response.json()["detail"]
+
+
+def test_staff_role_in_headers_cannot_escalate(make_channel, staff) -> None:
+    channel_id = make_channel()
+    response = staff.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "approve", "reason": "伪造管理员头测试"},
+        declared_role="channel_manager",
+    )
+    assert response.status_code == 403
+
+def test_replayed_signature_is_409(manager, application_payload) -> None:
+    payload = application_payload()
+    body = manager._body(payload)
+    headers = manager.headers("POST", "/api/ref/channels/apply", body, timestamp=int(time.time()))
+    first = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
+    assert first.status_code == 201, first.text
+    second = manager._client.post("/api/ref/channels/apply", content=body, headers=headers)
+    assert second.status_code == 409
+    assert second.json()["detail"] == "REPLAYED_SIGNATURE"
+
+
+def test_omitting_role_header_keeps_server_side_role(manager, make_channel) -> None:
+    channel_id = make_channel()
+    response = manager.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "approve", "reason": "不带角色头的正常审核"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "active"
+
+
+def test_omitting_role_header_cannot_escalate_staff(make_channel, staff) -> None:
+    channel_id = make_channel()
+    response = staff.post(
+        f"/api/admin/ref/channels/{channel_id}/review",
+        {"decision": "approve", "reason": "员工不带角色头尝试审核"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "role channel_manager is required"

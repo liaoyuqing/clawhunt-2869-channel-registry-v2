@@ -1,0 +1,15 @@
+# Optional local PostgreSQL for tests only. SQLite works without Docker.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: clawhunt
+      POSTGRES_PASSWORD: local-test-only
+      POSTGRES_DB: clawhunt_test
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clawhunt"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
