@@ -61,7 +61,7 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+，生产数据库 PostgreSQL 16；测试默认 SQLite 内存库，不需要 Docker、Redis 或外部服务。
+Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0006，不需要 Docker、Redis。
 `requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
@@ -69,8 +69,9 @@ Python 3.11+，生产数据库 PostgreSQL 16；测试默认 SQLite 内存库，�
 
 | 变量 | 说明 |
 | --- | --- |
-| `DATABASE_URL` | 服务连接串；缺省为本地 SQLite 文件，仅便于离线开发 |
-| `TEST_DATABASE_URL` | 测试用连接串；设置后要求该 schema 已由迁移建表 |
+| `DATABASE_URL` | 服务连接串；缺省为 PostgreSQL 16 占位串，不含口令，启动前必须覆盖 |
+| `TEST_DATABASE_URL` | PostgreSQL 测试连接串；设置后要求该 schema 已由迁移建表 |
+| `TEST_SQLITE_URL` | 仅离线单测：显式设为 `sqlite+pysqlite://` 才使用内存库 |
 | `REF_ORG_ID` / `REF_SITE_ID` | 缺省组织与站点 UUID |
 | `REMINDER_WINDOW_DAYS` | 到期提醒窗口，缺省 30 |
 | `APP_ACTOR_KEYS` | 种子脚本读取的 JSON：actor_id 到密钥（或 {role, secret}）；缺失即拒绝写入 |
@@ -105,9 +106,10 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-SQLite 内存库（默认，无需外部服务，91 条）：
+离线单测（显式 SQLite，无需外部服务，91 条）：
 
 ```
+set TEST_SQLITE_URL=sqlite+pysqlite://
 python -m pytest tests -q
 ```
 

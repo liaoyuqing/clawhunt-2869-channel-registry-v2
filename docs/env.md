@@ -9,7 +9,7 @@ Versions this repository was actually exercised against:
 | SQLAlchemy | 2.1.10 | 2.x API only |
 | Alembic | 1.20.1 | migrations 0001 -> 0006 |
 | Pydantic | 2.14.4 | field_validator drives the 422 |
-| PostgreSQL | 16.16 | production target; local tests may use SQLite |
+| PostgreSQL | 16.16 | production and acceptance target; SQLite is offline-unit-test only |
 | pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
 | psycopg | 3.3.9 (binary) | PostgreSQL driver |
 | pytest / httpx | 8.4.2 / 0.28.1 | test-only, pinned in requirements-dev.txt |
@@ -20,7 +20,8 @@ All configuration comes from environment variables; there is no default key.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| DATABASE_URL | production | SQLAlchemy URL; omit for a local SQLite file |
+| DATABASE_URL | production | SQLAlchemy URL; default is a PostgreSQL 16 placeholder, override before start |
+| TEST_SQLITE_URL | offline tests only | set to `sqlite+pysqlite://` to opt into the in-memory engine |
 | REF_ORG_ID / REF_SITE_ID | seed | org/site UUID attached to seeded actors |
 | APP_ACTOR_KEYS | seed only | JSON object actor_id -> secret (or {role, secret}); seed_actors.py refuses to run without it |
 | APP_ACTOR_SECRET / APP_ACTOR_KEY_ID | CLI only | used by scripts/sign_request.py; never committed |
@@ -37,12 +38,15 @@ Agreement rows carry an integer `version`; `PUT .../agreement` increments it, an
 python -m venv .venv
 .venv/Scripts/pip install -r requirements-dev.txt
 python scripts/verify_uscc_offline.py
+set TEST_SQLITE_URL=sqlite+pysqlite://
 python -m pytest tests -q
 ```
 
-SQLite in-memory is the default for pytest; no PostgreSQL, Redis or Docker is
-needed. `TEST_DATABASE_URL` switches the tests to PostgreSQL, and then the
-schema must already be migrated (`alembic upgrade head`).
+SQLite is never the runtime default: it is enabled only by an explicit
+`TEST_SQLITE_URL=sqlite+pysqlite://`, for machines without PostgreSQL. Production
+and acceptance always use PostgreSQL 16.16 through `DATABASE_URL`. Setting
+`TEST_DATABASE_URL` runs the same suite on PostgreSQL; the schema must already be
+migrated (`alembic upgrade head`).
 
 ## PostgreSQL path
 

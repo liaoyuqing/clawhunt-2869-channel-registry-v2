@@ -37,22 +37,27 @@ ACTOR_KEY_IDS = {actor_id: "test-" + secrets.token_hex(8) for actor_id in ACTOR_
 
 @pytest.fixture(scope="session")
 def engine():
-    url = os.getenv("TEST_DATABASE_URL")
-    if url:
+    url = os.getenv("TEST_DATABASE_URL") or os.getenv("TEST_SQLITE_URL")
+    if not url:
+        raise RuntimeError(
+            "set TEST_DATABASE_URL (PostgreSQL 16) for integration tests or "
+            "TEST_SQLITE_URL=sqlite+pysqlite:// for offline unit tests"
+        )
+    if url.startswith("sqlite"):
+        eng = create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+            future=True,
+        )
+        Base.metadata.create_all(eng)
+    else:
         eng = create_engine(url, pool_pre_ping=True, future=True)
         if "ref_channel" not in inspect(eng).get_table_names():
             raise RuntimeError(
                 "TEST_DATABASE_URL points at a schema without ref_channel; "
                 "run 'alembic upgrade head' against it first"
             )
-    else:
-        eng = create_engine(
-            "sqlite+pysqlite://",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-            future=True,
-        )
-        Base.metadata.create_all(eng)
     yield eng
     eng.dispose()
 

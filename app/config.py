@@ -20,7 +20,10 @@ class Settings:
 
 def get_settings() -> Settings:
     return Settings(
-        database_url=os.getenv("DATABASE_URL", "sqlite+pysqlite:///./ref_local.db"),
+        database_url=os.getenv(
+            "DATABASE_URL",
+            "postgresql+psycopg://USER:PASSWORD@DBHOST:5432/DBNAME",
+        ),
         org_id=_uuid_env("REF_ORG_ID", "11111111-1111-1111-1111-111111111111"),
         site_id=_uuid_env("REF_SITE_ID", "22222222-2222-2222-2222-222222222222"),
         reminder_window_days=int(os.getenv("REMINDER_WINDOW_DAYS", "30")),
