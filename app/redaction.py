@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
-# Authorization and every signing header are secret-shaped: their values must
+# Authorization and every signing header are sensitive: their values must
 # never reach a log line, a traceback or an error report.
 SENSITIVE_HEADERS = frozenset({
     "authorization",
