@@ -7,6 +7,7 @@ import secrets
 import time
 import uuid
 from typing import Any
+from urllib.parse import urlencode
 
 import pytest
 from fastapi.testclient import TestClient
@@ -134,6 +135,7 @@ class SignedApi:
         signing_secret: str | None = None,
         key_id: str | None = None,
         nonce: str | None = None,
+        query: str = "",
     ) -> dict[str, str]:
         if timestamp is None:
             self._seq += 1
@@ -143,8 +145,8 @@ class SignedApi:
         key = self.signing_secret if signing_secret is None else signing_secret
         nonce_value = nonce or secrets.token_hex(16)
         digest = signature or build_signature(
-            key, self.actor_id if actor_id is None else actor_id,
-            method, path, body_sha256(body), ts, nonce_value,
+            key, method, path, body_sha256(body), ts, nonce_value,
+            query=query,
         )
         headers = {
             "X-Actor-Id": self.actor_id if actor_id is None else actor_id,
@@ -168,8 +170,13 @@ class SignedApi:
         **signing: Any,
     ) -> Any:
         body = self._body(payload) if payload is not None else b""
-        headers = self.headers(method, path, body, **signing)
-        return self._client.request(method, path, content=body or None, headers=headers, params=params)
+        raw_path, _, query = path.partition("?")
+        if params:
+            extra = urlencode(sorted(params.items()), doseq=True)
+            query = "&".join(part for part in (query, extra) if part)
+        headers = self.headers(method, raw_path, body, query=query, **signing)
+        url = raw_path + ("?" + query if query else "")
+        return self._client.request(method, url, content=body or None, headers=headers)
 
     def get(self, path: str, params: dict[str, Any] | None = None, **signing: Any) -> Any:
         return self.request("GET", path, params=params, **signing)

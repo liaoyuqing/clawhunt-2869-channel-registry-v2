@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import func, select, update
 
-from app.models import Channel, ChannelAuditLog, ChannelReminder
+from app.models import Channel, ChannelAgreement, ChannelAuditLog, ChannelReminder
 from app.services.expiry import scan_agreement_expiry
 
 
@@ -18,6 +18,8 @@ def test_expiry_day_scan_suspends_channel(make_channel, session) -> None:
     session.expire_all()
     channel = session.get(Channel, uuid.UUID(channel_id))
     assert channel is not None and channel.status == "suspended"
+    agreement = session.scalars(select(ChannelAgreement)).one()
+    assert agreement.version == 2
     actions = session.scalars(select(ChannelAuditLog.action)).all()
     assert "agreement_expired_suspend" in actions
 
@@ -50,6 +52,7 @@ def test_stale_writer_loses_the_conditional_update(make_channel, session) -> Non
     assert result.skipped == 1
     session.expire_all()
     assert session.get(Channel, uuid.UUID(channel_id)).status == "suspended"
+    assert session.scalars(select(ChannelAgreement)).one().version == 1
     suspends = session.scalars(
         select(ChannelAuditLog.action).where(ChannelAuditLog.action == "agreement_expired_suspend")
     ).all()

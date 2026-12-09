@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -83,6 +84,7 @@ class ChannelAgreement(TimestampMixin, Base):
     valid_from: Mapped[date] = mapped_column(Date, nullable=False)
     valid_to: Mapped[date] = mapped_column(Date, nullable=False)
     signed_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
 
 class ChannelQualificationReview(TimestampMixin, Base):
@@ -159,6 +161,7 @@ class ActorKey(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
 
 class ActorNonce(Base):
     """Single-use signatures: replaying a captured request returns 409."""

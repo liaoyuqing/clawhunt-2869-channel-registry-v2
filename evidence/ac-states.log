@@ -1,14 +1,16 @@
 AC	状态项	期望值	实测值	证据文件
 AC1	USCC 校验位错误时申请返回 422（3 正例 201 / 3 反例 422）	3×201 + 3×422	正例 3/3 返回 201，反例 3/3 返回 422，CHECK=PASS, EXIT=0	evidence/ac1-apply.log
-AC1	静态夹具 3 正例 3 反例；生成脚本按种子 20260909 复现	CHECK=OK	CHECK=OK; frozen_match=True; distribution=count:200 valid:5 invalid:195 seed:20260910, EXIT=0	evidence/uscc-cases.log
+AC1	静态夹具 3 正例 3 反例；种子 20260909 复现（分布样本 20260910）	CHECK=OK	CHECK=OK; frozen_match=True; distribution=count:200 valid:5 invalid:195 seed:20260910, EXIT=0	evidence/uscc-cases.log
 AC1	国标公开样例校验位对拍	4/4 201	公开样例 4/4 返回 201，computed==expected，EXIT=0	evidence/uscc-cases.log、evidence/ac1-apply.log
 AC1	纯标准库离线校验器（不连库）	RESULT: PASS	RESULT: PASS cases=10 mutations=930, EXIT=0	evidence/uscc-offline.log
-AC2	协议到期当天扫描后渠道方为 suspended	全部通过	7 passed in 0.51s, EXIT=0	evidence/ac2-expiry.log
-AC3	非 channel_manager 调用审核接口返回 403	全部通过	12 passed in 0.71s, EXIT=0	evidence/ac3-rbac.log
+AC2	协议到期当天扫描后渠道方为 suspended	全部通过	7 passed in 0.53s, EXIT=0	evidence/ac2-expiry.log
+AC3	非 channel_manager 调用审核接口返回 403	全部通过	12 passed in 0.72s, EXIT=0	evidence/ac3-rbac.log
 AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	5 passed in 0.38s, EXIT=0	evidence/ac4-can-submit.log
-范围	状态机与审计日志	全部通过	7 passed in 0.55s, EXIT=0	evidence/scope-state-machine.log
-范围	合作协议有效期与单条 upsert	全部通过	4 passed in 0.42s, EXIT=0	evidence/scope-agreement.log
-范围	签名头与服务端角色查表（401/403/409）	全部通过	11 passed in 0.44s, EXIT=0	evidence/scope-signature.log
-范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 0.22s, EXIT=0	evidence/scope-key-lifecycle.log
-整体	SQLite 全量用例	全部通过	78 passed in 4.17s, EXIT=0	evidence/pytest-sqlite.log
-整体	PostgreSQL 16.16 全量用例	全部通过	78 passed in 103.35s	evidence/pytest-pg16.log
+范围	状态机与审计日志	全部通过	7 passed in 0.64s, EXIT=0	evidence/scope-state-machine.log
+范围	合作协议有效期与单条 upsert	全部通过	6 passed in 0.65s, EXIT=0	evidence/scope-agreement.log
+范围	协议 version：stale 409、并发两次终止只生效一次	2 passed	6 passed in 0.65s, EXIT=0	evidence/scope-agreement.log
+范围	签名头与服务端角色查表（401/403/409）	全部通过	16 passed in 0.60s, EXIT=0	evidence/scope-signature.log
+范围	query 规范化：合法/乱序 200，改值/增删 401	4 passed	16 passed in 0.60s, EXIT=0	evidence/scope-signature.log
+范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 0.24s, EXIT=0	evidence/scope-key-lifecycle.log
+整体	SQLite 全量用例	全部通过	85 passed in 4.99s, EXIT=0	evidence/pytest-sqlite.log
+整体	PostgreSQL 16.16 全量用例	全部通过	85 passed in 115.55s	evidence/pytest-pg16.log

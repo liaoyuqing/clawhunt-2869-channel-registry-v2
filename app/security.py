@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Annotated
+from urllib.parse import parse_qsl, urlencode
 
 from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select, text
@@ -35,18 +36,24 @@ def body_sha256(body: bytes) -> str:
     return hashlib.sha256(body).hexdigest()
 
 
+def canonical_query(query: str) -> str:
+    """Sort query pairs by key and value so parameter order never changes the signature."""
+    pairs = parse_qsl(query, keep_blank_values=True)
+    return urlencode(sorted(pairs))
+
+
 def build_signature(
     secret: str,
-    actor_id: str,
     method: str,
     path: str,
     body_sha256: str,
     timestamp: int,
     nonce: str,
+    query: str = "",
 ) -> str:
-    """HMAC-SHA256 over actor, request line, body hash, timestamp and nonce."""
+    """HMAC-SHA256 over method, path, canonical query, body hash, timestamp and nonce."""
     message = "\n".join(
-        [actor_id, method.upper(), path, body_sha256, str(timestamp), nonce]
+        [method.upper(), path, canonical_query(query), body_sha256, str(timestamp), nonce]
     )
     return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
 
@@ -95,11 +102,11 @@ async def current_actor(
         raise _unauthorized("actor timestamp outside the allowed window")
     raw = await request.body()
     expected = build_signature(
-        key.secret_value, account.actor_id, request.method, request.url.path,
-        body_sha256(raw), timestamp, x_actor_nonce,
+        key.secret_value, request.method, request.url.path,
+        body_sha256(raw), timestamp, x_actor_nonce, query=request.url.query,
     )
     if not hmac.compare_digest(expected, x_actor_sig):
-        raise _unauthorized("actor signature mismatch")
+        raise _unauthorized("SIGNATURE_MISMATCH")
     if x_actor_role is not None and x_actor_role != account.role:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

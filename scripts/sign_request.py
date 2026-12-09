@@ -27,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--secret", default=os.getenv("APP_ACTOR_SECRET", ""))
     parser.add_argument("--method", default="POST")
     parser.add_argument("--path", required=True)
+    parser.add_argument("--query", default="")
     parser.add_argument("--body", default="")
     parser.add_argument("--timestamp", type=int, default=0)
     parser.add_argument("--nonce", default="")
@@ -39,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     nonce = args.nonce or secrets.token_hex(16)
     raw = args.body.encode("utf-8")
     signature = build_signature(
-        args.secret, args.actor, args.method, args.path, body_sha256(raw), timestamp, nonce
+        args.secret, args.method, args.path, body_sha256(raw), timestamp, nonce, query=args.query
     )
     headers = {
         "X-Actor-Id": args.actor,

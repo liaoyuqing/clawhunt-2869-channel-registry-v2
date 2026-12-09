@@ -27,7 +27,7 @@ def test_bad_signature_is_401(manager, application_payload) -> None:
         signature="0" * 64,
     )
     assert response.status_code == 401
-    assert response.json()["detail"] == "actor signature mismatch"
+    assert response.json()["detail"] == "SIGNATURE_MISMATCH"
 
 
 def test_tampered_body_is_401(manager, application_payload) -> None:
@@ -111,3 +111,38 @@ def test_omitting_role_header_cannot_escalate_staff(make_channel, staff) -> None
     )
     assert response.status_code == 403
     assert response.json()["detail"] == "role channel_manager is required"
+
+def test_query_string_is_part_of_the_signature(manager) -> None:
+    path = "/api/admin/ref/channels"
+    headers = manager.headers("GET", path, query="status=active")
+    ok = manager._client.get(path + "?status=active", headers=headers)
+    assert ok.status_code == 200, ok.text
+
+
+def test_changed_query_value_is_401(manager) -> None:
+    path = "/api/admin/ref/channels"
+    headers = manager.headers("GET", path, query="status=active")
+    response = manager._client.get(path + "?status=pending_review", headers=headers)
+    assert response.status_code == 401
+    assert response.json()["detail"] == "SIGNATURE_MISMATCH"
+
+
+def test_added_query_parameter_is_401(manager) -> None:
+    path = "/api/admin/ref/channels"
+    headers = manager.headers("GET", path)
+    response = manager._client.get(path + "?status=active", headers=headers)
+    assert response.status_code == 401
+
+
+def test_removed_query_parameter_is_401(manager) -> None:
+    path = "/api/admin/ref/channels"
+    headers = manager.headers("GET", path, query="status=active")
+    response = manager._client.get(path, headers=headers)
+    assert response.status_code == 401
+
+
+def test_query_parameter_order_is_normalized(manager) -> None:
+    path = "/api/admin/ref/channels"
+    headers = manager.headers("GET", path, query="x-a=1&x-b=2")
+    response = manager._client.get(path + "?x-b=2&x-a=1", headers=headers)
+    assert response.status_code == 200, response.text

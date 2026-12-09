@@ -47,6 +47,7 @@ class StatusChangeIn(BaseModel):
 
 class TerminateIn(StatusChangeIn):
     settle_after_termination: bool = False
+    agreement_version: int | None = Field(default=None, ge=1)
 
 
 class AgreementIn(BaseModel):
@@ -71,6 +72,7 @@ class AgreementOut(BaseModel):
     valid_from: date
     valid_to: date
     signed_on: date | None
+    version: int
 
 
 class ChannelOut(BaseModel):

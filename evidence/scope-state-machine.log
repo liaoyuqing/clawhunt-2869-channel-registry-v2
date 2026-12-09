@@ -16,4 +16,4 @@ tests/test_state_machine.py::test_reason_is_mandatory[/suspend] PASSED   [ 71%]
 tests/test_state_machine.py::test_reason_is_mandatory[/resume] PASSED    [ 85%]
 tests/test_state_machine.py::test_reason_is_mandatory[/terminate] PASSED [100%]
 
-============================== 7 passed in 0.55s ==============================
+============================== 7 passed in 0.64s ==============================

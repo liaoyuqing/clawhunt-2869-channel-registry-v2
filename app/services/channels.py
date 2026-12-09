@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -21,6 +21,10 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("active", "terminate"): "terminated",
     ("suspended", "terminate"): "terminated",
 }
+
+
+class _LostRace(Exception):
+    """Raised inside a savepoint when another writer changed the row first."""
 
 
 def _scope(actor: Actor) -> tuple[uuid.UUID, uuid.UUID]:
@@ -195,15 +199,73 @@ def terminate(
     reason: str,
     actor: Actor,
     settle_after_termination: bool,
+    agreement_version: int | None = None,
 ) -> Channel:
-    return _apply_transition(
-        session,
-        get_channel(session, channel_id),
-        "terminate",
-        reason,
-        actor,
-        settle_after_termination=settle_after_termination,
+    channel = get_channel(session, channel_id)
+    if TRANSITIONS.get((channel.status, "terminate")) is None:
+        raise InvalidTransition(
+            f"action terminate is not allowed for status {channel.status}"
+        )
+    previous = channel.status
+    agreement = session.scalar(
+        select(ChannelAgreement).where(
+            ChannelAgreement.channel_id == channel.id,
+            ChannelAgreement.deleted_at.is_(None),
+        )
     )
+    if agreement_version is not None and agreement is None:
+        raise Conflict("STALE_VERSION")
+    expected = agreement_version if agreement_version is not None else (
+        agreement.version if agreement is not None else None
+    )
+    try:
+        with session.begin_nested():
+            if agreement is not None:
+                changed = session.execute(
+                    update(ChannelAgreement)
+                    .where(
+                        ChannelAgreement.id == agreement.id,
+                        ChannelAgreement.version == expected,
+                    )
+                    .values(version=ChannelAgreement.version + 1)
+                    .execution_options(synchronize_session=False)
+                )
+                if changed.rowcount != 1:
+                    raise _LostRace
+            changed_channel = session.execute(
+                update(Channel)
+                .where(
+                    Channel.id == channel.id,
+                    Channel.status == previous,
+                    Channel.deleted_at.is_(None),
+                )
+                .values(
+                    status="terminated",
+                    terminated_at=datetime.now(timezone.utc),
+                    settle_after_termination=bool(settle_after_termination),
+                )
+                .execution_options(synchronize_session=False)
+            )
+            if changed_channel.rowcount != 1:
+                raise _LostRace
+    except _LostRace as exc:
+        raise Conflict("STALE_VERSION") from exc
+    session.expire(channel)
+    audit.record(
+        session,
+        channel_id=channel.id,
+        action="terminate",
+        from_status=previous,
+        to_status="terminated",
+        reason=reason,
+        actor_id=actor.user_id,
+        actor_role=actor.role,
+        org_id=channel.org_id,
+        site_id=channel.site_id,
+    )
+    session.commit()
+    session.refresh(channel)
+    return channel
 
 
 def upsert_agreement(
@@ -233,6 +295,7 @@ def upsert_agreement(
     agreement.valid_from = payload.valid_from
     agreement.valid_to = payload.valid_to
     agreement.signed_on = payload.signed_on
+    agreement.version = 1 if agreement.version is None else agreement.version + 1
     audit.record(
         session,
         channel_id=channel.id,

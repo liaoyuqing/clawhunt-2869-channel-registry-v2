@@ -38,7 +38,8 @@ migrations/versions/0001_channel_registry.py
 migrations/versions/0002_actor_account.py
 migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
-tests/                        78 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期）
+migrations/versions/0005_agreement_version.py
+tests/                        85 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_offline.py 纯标准库离线校验器（不连库、不读环境变量）
 scripts/gen_uscc_cases.py     说明性脚本：用种子 20260909 复现静态夹具
@@ -80,7 +81,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0004；预期输出 `Running upgrade 0003_actor_nonce -> 0004_actor_key`，
+迁移链为 0001 -> 0005；预期输出 `Running upgrade 0004_actor_key -> 0005_agreement_version`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -97,7 +98,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-SQLite 内存库（默认，无需外部服务，78 条）：
+SQLite 内存库（默认，无需外部服务，85 条）：
 
 ```
 python -m pytest tests -q
@@ -170,8 +171,9 @@ python scripts/ac1_http_cases.py
 
 - 协议到期前 30 天内，为 owner_staff_id 生成一条提醒记录（渠道、类型、到期日三者唯一，同日重跑不重复）；
 - 协议到期当天（valid_to 等于 today）且渠道方为 active 时置为 suspended，并写审计日志；
-- 状态写为条件更新：`WHERE id=? AND status='active' AND deleted_at IS NULL`，rowcount 必须为 1；
-  并发下第二个写入者得到 rowcount 0，记 skipped 并继续，不会重复迁移或重复审计。
+- 状态写为条件更新：`WHERE id=? AND status='active' AND deleted_at IS NULL`，协议行同时以
+  `WHERE version=:expected` 递增版本；两处 rowcount 都必须为 1，任一为 0 就回滚 savepoint，
+  记 skipped 并继续，不会重复迁移或重复审计。
 
 调度入口（每日一次即可，cron 示例）：
 
@@ -188,7 +190,8 @@ python -m app.tasks.expiry_worker --once
 密钥、轮换与失败语义见 `docs/s2-iam-contract.md`。要点：
 
 - 请求带 `X-Actor-Id`、`X-Actor-Key-Id`、`X-Actor-Timestamp`、`X-Actor-Nonce`、`X-Actor-Signature`；
-  签名覆盖 `actor_id\nMETHOD\nPATH\nSHA256(body)\nTIMESTAMP\nNONCE`，密钥按 key_id 从
+  签名覆盖 `METHOD\nPATH\nCANONICAL_QUERY\nSHA256(body)\nTIMESTAMP\nNONCE`，主体由 key 归属绑定；其中 query
+  按参数名排序后重新拼接，改值、增删参数都会导致 401 `SIGNATURE_MISMATCH`；密钥按 key_id 从
   `ref_actor_key` 查，时间戳允许 ±300 秒。缺头、未知主体/密钥、签名不符、时间戳超窗返回 401；
   密钥已轮换返回 401 `KEY_RETIRED`；没有默认密钥兜底，种子只从 `APP_ACTOR_KEYS` 环境变量读。
 - 角色只从 `ref_actor.role` 读取；`X-Actor-Role` 仅用于发现伪造，带了不一致才返回 403。
@@ -199,6 +202,8 @@ python -m app.tasks.expiry_worker --once
   手工构造请求用 `python scripts/sign_request.py`（密钥走 APP_ACTOR_SECRET）。
 - 密钥只存服务端 `ref_actor_key.secret`，任何接口、日志、审计与错误消息都不回显；测试钥匙由
   `secrets.token_hex` 现场生成。
+- 协议记录带 `version`：上传或修改协议时递增；终止请求可带 `agreement_version`，与库中不一致
+  返回 409 `STALE_VERSION`，并发两次终止只有第一次生效。
 - 报备模块调用 `can_submit_report(session, channel_id)`，suspended 与 terminated 返回 False。
 - 附件只存对象存储 key（license_file_key、file_key），本模块不落二进制。
 
@@ -211,12 +216,12 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：78 passed（SQLite 内存库）
-- pytest-pg16.log：78 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：85 passed（SQLite 内存库）
+- pytest-pg16.log：85 passed（PostgreSQL 16.16）
 - uscc-offline.log：离线校验器 RESULT: PASS cases=10 mutations=930
 - ac1-apply.log：静态夹具 + 公开样例逐个 POST 的真实状态码（7×201、3×422）
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
-- alembic-sqlite.log：迁移 0001、0002、0003、0004
+- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束
 - http-smoke.log：运行中实例的健康检查、201 与 422
 - ac-states.log：逐条 AC 的期望值与实测值（制表符分隔）

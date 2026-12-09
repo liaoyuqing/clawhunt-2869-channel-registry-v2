@@ -87,6 +87,7 @@ def terminate_channel(
             payload.reason,
             actor,
             payload.settle_after_termination,
+            payload.agreement_version,
         )
     )
 

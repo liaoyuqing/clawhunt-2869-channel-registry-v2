@@ -42,18 +42,21 @@
 
 ## 3. 请求签名
 
-签名消息为六行，用换行符连接：
+签名消息为六行，用换行符连接（actor_id 不进入消息，主体由 key 归属绑定）：
 
 ```
-actor_id
 METHOD
 PATH
+CANONICAL_QUERY
 SHA256(body) 的十六进制
 TIMESTAMP（Unix 秒）
 NONCE
 ```
 
-签名 = HMAC-SHA256(secret, 上述消息) 的十六进制。请求头：
+CANONICAL_QUERY 由服务端从 `request.url.query` 重新解析：保留空值，按参数名排序，再按同样顺序拼接
+`k=v&k=v`；空 query 为空串。签名 = HMAC-SHA256(secret, 上述消息) 的十六进制。
+改 query 的值、增删参数都会使规范化串变化并返回 401 `SIGNATURE_MISMATCH`；仅顺序不同但键值相同
+会得到同一规范化串，验签通过。请求头：
 
 | 头 | 必填 | 说明 |
 | --- | --- | --- |
@@ -75,7 +78,7 @@ NONCE
 | key_id 不存在或不属于该主体 | 401 | unknown actor key |
 | 密钥已 retired | 401 | KEY_RETIRED |
 | 时间戳格式错或超出 ±300 秒 | 401 | invalid actor timestamp / actor timestamp outside the allowed window |
-| 签名不符 | 401 | actor signature mismatch |
+| 签名不符（含 query 被改动） | 401 | SIGNATURE_MISMATCH |
 | 角色头与表内角色不一致 | 403 | actor role header does not match the server-side record |
 | 非 channel_manager 调管理接口 | 403 | role channel_manager is required |
 | 同一签名重放 | 409 | REPLAYED_SIGNATURE |

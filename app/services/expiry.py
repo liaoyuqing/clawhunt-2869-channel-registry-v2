@@ -13,6 +13,10 @@ from . import audit
 REMINDER_KIND = "agreement_expiry_30d"
 
 
+class _LostRace(Exception):
+    """Another worker changed the agreement or channel inside our savepoint."""
+
+
 @dataclass
 class ExpiryScanResult:
     scanned: int = 0
@@ -22,18 +26,33 @@ class ExpiryScanResult:
 
 
 def _expire_channel(session: Session, channel: Channel, agreement: ChannelAgreement, today: date) -> bool:
-    """Conditional update: only the writer that still sees status=active wins."""
-    changed = session.execute(
-        update(Channel)
-        .where(
-            Channel.id == channel.id,
-            Channel.status == "active",
-            Channel.deleted_at.is_(None),
-        )
-        .values(status="suspended")
-        .execution_options(synchronize_session=False)
-    )
-    if changed.rowcount != 1:
+    """Conditional updates: only the writer with the current agreement version wins."""
+    try:
+        with session.begin_nested():
+            changed_agreement = session.execute(
+                update(ChannelAgreement)
+                .where(
+                    ChannelAgreement.id == agreement.id,
+                    ChannelAgreement.version == agreement.version,
+                )
+                .values(version=ChannelAgreement.version + 1)
+                .execution_options(synchronize_session=False)
+            )
+            if changed_agreement.rowcount != 1:
+                raise _LostRace
+            changed = session.execute(
+                update(Channel)
+                .where(
+                    Channel.id == channel.id,
+                    Channel.status == "active",
+                    Channel.deleted_at.is_(None),
+                )
+                .values(status="suspended")
+                .execution_options(synchronize_session=False)
+            )
+            if changed.rowcount != 1:
+                raise _LostRace
+    except _LostRace:
         return False
     session.expire(channel)
     audit.record(

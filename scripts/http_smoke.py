@@ -39,7 +39,7 @@ def call(path: str, payload: dict | None = None):
         "X-Actor-Timestamp": str(timestamp),
         "X-Actor-Nonce": nonce,
         "X-Actor-Signature": build_signature(
-            ACTOR_SECRET, ACTOR_ID, method, path, body_sha256(data), timestamp, nonce
+            ACTOR_SECRET, method, path, body_sha256(data), timestamp, nonce
         ),
     }
     if payload is not None:

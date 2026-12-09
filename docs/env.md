@@ -7,7 +7,7 @@ Versions this repository was actually exercised against:
 | Python | 3.11.9 | 3.11+ required (PEP 604 unions) |
 | FastAPI | 0.165.2 | pinned in requirements.txt |
 | SQLAlchemy | 2.1.10 | 2.x API only |
-| Alembic | 1.20.1 | migrations 0001 -> 0004 |
+| Alembic | 1.20.1 | migrations 0001 -> 0005 |
 | Pydantic | 2.14.4 | field_validator drives the 422 |
 | PostgreSQL | 16.16 | production target; local tests may use SQLite |
 | pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
@@ -28,6 +28,8 @@ All configuration comes from environment variables; there is no default key.
 
 Signing keys live in `ref_actor_key`; rotate with `scripts/rotate_actor_key.py --actor X`
 and purge nonces with `scripts/purge_nonces.py` (cron every 10 minutes is enough).
+Agreement rows carry an integer `version`; `PUT .../agreement` increments it, and
+`POST .../terminate` accepts `agreement_version` to reject stale writers with 409.
 
 ## Offline path (no database)
 

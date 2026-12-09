@@ -92,7 +92,7 @@ def post_case(client: TestClient, body: dict[str, object]):
         "X-Actor-Timestamp": str(timestamp),
         "X-Actor-Nonce": nonce,
         "X-Actor-Signature": build_signature(
-            SECRET, ACTOR_ID, "POST", PATH, body_sha256(raw), timestamp, nonce
+            SECRET, "POST", PATH, body_sha256(raw), timestamp, nonce
         ),
     }
     return client.post(PATH, content=raw, headers=headers)

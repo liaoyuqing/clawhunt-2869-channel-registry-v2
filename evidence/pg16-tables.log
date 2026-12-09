@@ -3,5 +3,6 @@ schema: s2869
 tables: alembic_version, ref_actor, ref_actor_key, ref_actor_nonce, ref_channel, ref_channel_agreement, ref_channel_audit_log, ref_channel_qualification_review, ref_channel_reminder
 ref_channel columns: 19
 column list: id, channel_no, name, partner_type, uscc, contact_name, contact_phone, intent_note, license_file_key, status, owner_staff_id, settle_after_termination, terminated_at, org_id, site_id, created_at, created_by, updated_at, deleted_at
+agreement columns: id, channel_id, file_key, valid_from, valid_to, signed_on, org_id, site_id, created_at, created_by, updated_at, deleted_at, version
 indexes: 21
-constraints: 101
+constraints: 102
