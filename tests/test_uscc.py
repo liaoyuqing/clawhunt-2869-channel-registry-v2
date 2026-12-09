@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.uscc import USCC_CHECK_CHARS, UsccError, check_digit, validate_uscc
+from app.uscc import USCC_CHECK_CHARS, UsccError, _char_value, check_digit, validate_uscc
 from tests.uscc_factory import SEED, generate_cases
 
 CASES = generate_cases()
@@ -36,6 +36,18 @@ def test_length_and_charset_are_enforced() -> None:
     with pytest.raises(UsccError, match="outside GB 32100-2016"):
         validate_uscc(good[:17] + "I")
     assert "I" not in USCC_CHECK_CHARS
+
+
+def test_charset_matches_gb32100_literal() -> None:
+    assert len(USCC_CHECK_CHARS) == 31
+    assert set(USCC_CHECK_CHARS) == set("0123456789ABCDEFGHJKLMNPQRTUWXY")
+    assert not ({"I", "O", "S", "V", "Z"} & set(USCC_CHECK_CHARS))
+    assert {"Q", "U", "W", "X", "Y"} <= set(USCC_CHECK_CHARS)
+
+
+def test_char_value_of_q_is_24() -> None:
+    assert _char_value("Q") == 24
+    assert USCC_CHECK_CHARS[24] == "Q"
 
 
 def test_lowercase_is_rejected() -> None:

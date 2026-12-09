@@ -18,4 +18,4 @@ tests/test_expiry.py::test_worker_entry_point_returns_counts PASSED      [ 77%]
 tests/test_expiry.py::test_expiry_job_marks_suspended_on_expiry_day PASSED [ 88%]
 tests/test_expiry.py::test_reminder_30_days_before_expiry_creates_notification PASSED [100%]
 
-============================== 9 passed in 3.00s ==============================
+============================== 9 passed in 2.61s ==============================
