@@ -17,6 +17,7 @@ def record(
     reason: str,
     actor_id: str,
     actor_role: str,
+    request_id: str | None = None,
     org_id: uuid.UUID,
     site_id: uuid.UUID,
 ) -> ChannelAuditLog:
@@ -28,6 +29,7 @@ def record(
         reason=reason,
         actor_id=actor_id,
         actor_role=actor_role,
+        request_id=request_id,
         org_id=org_id,
         site_id=site_id,
         created_by=actor_id,

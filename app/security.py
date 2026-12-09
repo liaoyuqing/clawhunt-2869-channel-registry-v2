@@ -30,6 +30,7 @@ class Actor:
     role: str
     org_id: str
     site_id: str
+    request_id: str = ""
 
 
 def body_sha256(body: bytes) -> str:
@@ -71,6 +72,7 @@ async def current_actor(
     x_actor_nonce: Annotated[str | None, Header(alias="X-Actor-Nonce")] = None,
     x_actor_sig: Annotated[str | None, Header(alias="X-Actor-Signature")] = None,
     x_actor_role: Annotated[str | None, Header(alias="X-Actor-Role")] = None,
+    x_request_id: Annotated[str | None, Header(alias="X-Request-Id")] = None,
 ) -> Actor:
     if not all([x_actor_id, x_actor_key_id, x_actor_ts, x_actor_nonce, x_actor_sig]):
         raise _unauthorized("signed actor headers are required")
@@ -136,6 +138,7 @@ async def current_actor(
         role=account.role,
         org_id=str(account.org_id),
         site_id=str(account.site_id),
+        request_id=x_request_id or "",
     )
 
 

@@ -25,9 +25,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--count", type=int, default=200)
+    parser.add_argument("--positive", type=int, default=3)
+    parser.add_argument("--negative", type=int, default=3)
     parser.add_argument("--http", action="store_true", help="POST every sample through the app")
     parser.add_argument("--cases-only", action="store_true")
     args = parser.parse_args(argv)
+    if args.positive != 3 or args.negative != 3:
+        parser.error("the frozen AC1 set is exactly --positive 3 --negative 3")
 
     cases = generate_cases(args.seed)
     print(f"seed={cases['seed']}")
@@ -35,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     frozen = [row[1] for row in FROZEN_CASES]
     regenerated = cases["positive"] + cases["negative"]
     print(f"frozen_match={regenerated == frozen}")
+    print(f"requested_positive={args.positive}")
+    print(f"requested_negative={args.negative}")
     print(f"accepted_positive={len(cases['positive'])}")
     print(f"rejected_negative={len(cases['negative'])}")
     print(f"{'kind':9} {'uscc':20} {'computed':8} {'expected':8} {'provided':8} {'status':6} outcome")
@@ -72,22 +78,22 @@ def main(argv: list[str] | None = None) -> int:
                 computed = check_digit(code[:17])
                 provided = row.get("provided", code[17])
                 print(f"{kind:9} {code:20} {computed:8} {expected:8} {provided:8} {status:6} {outcome}")
+        public_ok = 0
         for code, expected in PUBLIC_CASES:
             seq += 1
             computed = check_digit(code[:17])
-            status = ""
             if post_case is not None:
                 response = post_case(client, payload(code, seq))
-                status = str(response.status_code)
                 if response.status_code != 201:
                     ok = False
             try:
                 validate_uscc(code)
-                outcome = "ACCEPTED"
-            except UsccError as exc:
-                outcome = f"REJECTED ({exc})"
-            print(f"{'public':9} {code:20} {computed:8} {expected:8} {expected:8} {status:6} {outcome}")
-            if computed != expected or validate_uscc(code) != code:
+                accepted = True
+            except UsccError:
+                accepted = False
+            if computed == expected and accepted:
+                public_ok += 1
+            else:
                 ok = False
     finally:
         if client is not None:
@@ -98,7 +104,9 @@ def main(argv: list[str] | None = None) -> int:
         "distribution="
         f"count:{dist['count']} valid:{dist['valid']} invalid:{dist['invalid']} seed:{args.seed + 1}"
     )
-    ok = ok and len(cases["positive"]) == 3 and len(cases["negative"]) == 3
+    print(f"public_samples={public_ok}/4 (separate from AC1 3+3, not counted)")
+    ok = ok and len(cases["positive"]) == args.positive and len(cases["negative"]) == args.negative
+    ok = ok and public_ok == len(PUBLIC_CASES)
     ok = ok and dist["valid"] + dist["invalid"] == args.count
     print(f"CHECK={'OK' if ok else 'MISMATCH'}")
     out = ROOT / "evidence" / "uscc-cases.json"

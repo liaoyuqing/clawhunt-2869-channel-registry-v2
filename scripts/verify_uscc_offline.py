@@ -59,11 +59,14 @@ PUBLIC = (
 def main() -> int:
     rows: list[tuple[str, str, str, str, str]] = []
     failures = 0
+    positive = negative = 0
     for name, code, expected_status in FROZEN:
         accepted = validate(code)
         actual_status = 201 if accepted else 422
         verdict = "OK" if actual_status == expected_status else "FAIL"
         failures += verdict != "OK"
+        positive += accepted
+        negative += not accepted
         rows.append((name, code, str(expected_status), str(actual_status), verdict))
     for name, code, source in PUBLIC:
         expected = check_digit(code[:17])
@@ -90,9 +93,9 @@ def main() -> int:
         print(f"{row[0]:<12}{row[1]:<20}{row[2]:<10}{row[3]:<10}{row[4]}")
     print(f"mutation-18  {mutations} mutations, {rejected} rejected, verdict " + ("OK" if mutation_ok else "FAIL"))
     if failures:
-        print(f"RESULT: FAIL cases={len(rows)} mutations={mutations}")
+        print(f"RESULT: FAIL cases={len(FROZEN)} positive={positive} negative={negative} mutations={mutations} public={len(PUBLIC)}")
         return 1
-    print(f"RESULT: PASS cases={len(rows)} mutations={mutations}")
+    print(f"RESULT: PASS cases={len(FROZEN)} positive={positive} negative={negative} mutations={mutations} public={len(PUBLIC)}")
     return 0
 
 

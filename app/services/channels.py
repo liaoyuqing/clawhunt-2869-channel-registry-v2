@@ -86,6 +86,7 @@ def create_application(session: Session, payload: ChannelApplyIn, actor: Actor) 
         reason="channel application submitted",
         actor_id=actor.user_id,
         actor_role=actor.role,
+        request_id=actor.request_id,
         org_id=org,
         site_id=site,
     )
@@ -148,6 +149,7 @@ def _apply_transition(
         reason=reason,
         actor_id=actor.user_id,
         actor_role=actor.role,
+        request_id=actor.request_id,
         org_id=channel.org_id,
         site_id=channel.site_id,
     )
@@ -260,6 +262,7 @@ def terminate(
         reason=reason,
         actor_id=actor.user_id,
         actor_role=actor.role,
+        request_id=actor.request_id,
         org_id=channel.org_id,
         site_id=channel.site_id,
     )
@@ -305,6 +308,7 @@ def upsert_agreement(
         reason=f"agreement {payload.valid_from}..{payload.valid_to}",
         actor_id=actor.user_id,
         actor_role=actor.role,
+        request_id=actor.request_id,
         org_id=channel.org_id,
         site_id=channel.site_id,
     )

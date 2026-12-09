@@ -154,6 +154,7 @@ class SignedApi:
             "X-Actor-Timestamp": str(ts),
             "X-Actor-Nonce": nonce_value,
             "X-Actor-Signature": digest,
+            "X-Request-Id": "req-" + secrets.token_hex(8),
         }
         if declared_role is not None:
             headers["X-Actor-Role"] = declared_role

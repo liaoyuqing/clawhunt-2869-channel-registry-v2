@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import func, select
 
-from app.models import ChannelQualificationReview
+from app.models import ChannelAuditLog, ChannelQualificationReview
 
 
 @pytest.mark.parametrize(
@@ -54,6 +54,13 @@ def test_manager_approve_moves_to_active_and_records_qualification(
     record = session.scalars(select(ChannelQualificationReview)).one()
     assert record.decision == "approve"
     assert record.reviewer_id == "staff-1001"
+    audit = session.scalars(
+        select(ChannelAuditLog).where(ChannelAuditLog.action == "approve")
+    ).one()
+    assert audit.action == "approve"
+    assert (audit.from_status, audit.to_status) == ("pending_review", "active")
+    assert audit.actor_id == "staff-1001"
+    assert audit.request_id and audit.request_id.startswith("req-")
 
 
 def test_reject_moves_to_rejected_and_blocks_second_review(make_channel, manager) -> None:

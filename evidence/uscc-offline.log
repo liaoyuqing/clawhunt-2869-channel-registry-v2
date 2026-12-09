@@ -10,4 +10,4 @@ public-2    91330100799655058B  201/B     201/B     OK
 public-3    91440300708461136T  201/T     201/T     OK
 public-4    914403001922038216  201/6     201/6     OK
 mutation-18  930 mutations, 930 rejected, verdict OK
-RESULT: PASS cases=10 mutations=930
+RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4

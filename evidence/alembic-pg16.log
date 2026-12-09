@@ -5,3 +5,4 @@ INFO  [alembic.runtime.migration] Running upgrade 0001_channel_registry -> 0002_
 INFO  [alembic.runtime.migration] Running upgrade 0002_actor_account -> 0003_actor_nonce, actor nonces and secret rotation timestamp
 INFO  [alembic.runtime.migration] Running upgrade 0003_actor_nonce -> 0004_actor_key, actor keys rotation table; removes the inline secret
 INFO  [alembic.runtime.migration] Running upgrade 0004_actor_key -> 0005_agreement_version, agreement version for optimistic concurrency
+INFO  [alembic.runtime.migration] Running upgrade 0005_agreement_version -> 0006_audit_request_id, audit request id

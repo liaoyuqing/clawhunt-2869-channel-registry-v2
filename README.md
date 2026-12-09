@@ -39,9 +39,11 @@ migrations/versions/0002_actor_account.py
 migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
+migrations/versions/0006_audit_request_id.py
 tests/                        85 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
-scripts/verify_uscc_offline.py 纯标准库离线校验器（不连库、不读环境变量）
+scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
+scripts/verify_uscc_offline.py 纯标准库离线校验器（6 码 + 930 变异 + 4 公开）
 scripts/gen_uscc_cases.py     说明性脚本：用种子 20260909 复现静态夹具
 scripts/ac1_http_cases.py     把静态夹具逐个 POST，落 HTTP 状态码证据
 scripts/http_smoke.py         运行中实例的冒烟校验（带签名头）
@@ -81,7 +83,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0005；预期输出 `Running upgrade 0004_actor_key -> 0005_agreement_version`，
+迁移链为 0001 -> 0006；预期输出 `Running upgrade 0005_agreement_version -> 0006_audit_request_id`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -89,12 +91,14 @@ python -m uvicorn app.main:app --host BIND --port PORT
 `scripts/verify_uscc_offline.py` 只依赖 Python 标准库：不连数据库、不导入 fastapi/alembic、不读环境变量。
 
 ```
+python scripts/verify_uscc_min.py
 python scripts/verify_uscc_offline.py
 ```
 
-它依次检查 6 个冻结用例（3 正 3 反）、4 个公开样例，以及 31 个有效码 × 30 个错误末位（930 组），
-打印 `case|code|expected|actual|verdict` 表格并以 `RESULT: PASS cases=10 mutations=930` 结束，退出码 0。
-真实输出见 `evidence/uscc-offline.log`。
+最小版检查 6 个冻结用例（3 正 3 反），打印 `RESULT: PASS cases=6 positive=3 negative=3`。
+完整版再检查 4 个公开样例，以及 31 个有效码 × 30 个错误末位（930 组），以
+`RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4` 结束，退出码 0。
+真实输出见 `evidence/uscc-min.log` 与 `evidence/uscc-offline.log`。
 
 ## 5. 测试
 
@@ -161,7 +165,7 @@ active 或 suspended --terminate--> terminated（终态）
 固定种子 20260909 的生成脚本仅用于复现静态夹具并打印 HTTP 状态码：
 
 ```
-python scripts/gen_uscc_cases.py --count 200 --http
+python scripts/gen_uscc_cases.py --seed 20260909 --positive 3 --negative 3 --count 200 --http
 python scripts/ac1_http_cases.py
 ```
 
@@ -196,6 +200,8 @@ python -m app.tasks.expiry_worker --once
   密钥已轮换返回 401 `KEY_RETIRED`；没有默认密钥兜底，种子只从 `APP_ACTOR_KEYS` 环境变量读。
 - 角色只从 `ref_actor.role` 读取；`X-Actor-Role` 仅用于发现伪造，带了不一致才返回 403。
   不带该头时 channel_manager 仍可审核，staff 仍然 403。
+- 审计记录 `ref_channel_audit_log` 含 actor_id、actor_role、action、from_status、to_status、reason、
+  request_id 与 occurred_at；request_id 来自网关透传的 `X-Request-Id`（缺省为空）。
 - 每个签名一次性：校验通过后写入 `ref_actor_nonce`，同一签名再次出现返回 409 `REPLAYED_SIGNATURE`；
   `python scripts/purge_nonces.py` 删除超过 2×300 秒的 nonce，返回删除条数，建议 cron 每 10 分钟一次。
 - 轮换：`python scripts/rotate_actor_key.py --actor X` 生成新 key 并把旧 key 置 retired；
@@ -218,10 +224,11 @@ evidence 目录下为真实运行日志：
 
 - pytest-sqlite.log：85 passed（SQLite 内存库）
 - pytest-pg16.log：85 passed（PostgreSQL 16.16）
-- uscc-offline.log：离线校验器 RESULT: PASS cases=10 mutations=930
-- ac1-apply.log：静态夹具 + 公开样例逐个 POST 的真实状态码（7×201、3×422）
+- uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
+- uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
+- ac1-apply.log：静态夹具 3×201 + 3×422，公开样例另 4×201
 - uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
-- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005
+- alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束
 - http-smoke.log：运行中实例的健康检查、201 与 422
 - ac-states.log：逐条 AC 的期望值与实测值（制表符分隔）

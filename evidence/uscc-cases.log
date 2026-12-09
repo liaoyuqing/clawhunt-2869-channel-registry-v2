@@ -1,6 +1,8 @@
 seed=20260909
 generated_total=81
 frozen_match=True
+requested_positive=3
+requested_negative=3
 accepted_positive=3
 rejected_negative=3
 kind      uscc                 computed expected provided status outcome
@@ -10,9 +12,6 @@ positive  GBL4W1PJ85UQ3X00NK   K        K        K        201    ACCEPTED
 negative  225QH3F09MN07MUPJF   7        7        F        422    REJECTED (USCC check digit mismatch: expected 7)
 negative  QCEW659BPQD60FWTEJ   A        A        J        422    REJECTED (USCC check digit mismatch: expected A)
 negative  7BG7FWWUHF6PL715X1   K        K        1        422    REJECTED (USCC check digit mismatch: expected K)
-public    91350100M000100Y43   3        3        3        201    ACCEPTED
-public    91330100799655058B   B        B        B        201    ACCEPTED
-public    91440300708461136T   T        T        T        201    ACCEPTED
-public    914403001922038216   6        6        6        201    ACCEPTED
 distribution=count:200 valid:5 invalid:195 seed:20260910
+public_samples=4/4 (separate from AC1 3+3, not counted)
 CHECK=OK
