@@ -1,44 +1,37 @@
 {
   "cases": {
     "seed": 20260909,
-    "examined": 3,
+    "examined": 81,
     "positive": [
-      "225QH3F09MN07MUPJ7",
-      "FQCEW659BPQD60FWTD",
-      "EJ7BG7FWWUHF6PL71K"
+      "9N251CPL40HN0MRJUF",
+      "A9EHH71AQ1AJM4FLXN",
+      "GBL4W1PJ85UQ3X00NK"
     ],
     "negative": [
-      "225QH3F09MN07MUPJ8",
-      "FQCEW659BPQD60FWTF",
-      "EJ7BG7FWWUHF6PL71N"
+      "225QH3F09MN07MUPJF",
+      "QCEW659BPQD60FWTEJ",
+      "7BG7FWWUHF6PL715X1"
     ],
     "negative_detail": [
       {
-        "uscc": "225QH3F09MN07MUPJ8",
+        "uscc": "225QH3F09MN07MUPJF",
         "expected": "7",
-        "provided": "8",
-        "position": "18",
-        "mutation_rule": "check_digit",
-        "derived_from": "225QH3F09MN07MUPJ7"
-      },
-      {
-        "uscc": "FQCEW659BPQD60FWTF",
-        "expected": "D",
         "provided": "F",
-        "position": "18",
-        "mutation_rule": "check_digit",
-        "derived_from": "FQCEW659BPQD60FWTD"
+        "position": "18"
       },
       {
-        "uscc": "EJ7BG7FWWUHF6PL71N",
+        "uscc": "QCEW659BPQD60FWTEJ",
+        "expected": "A",
+        "provided": "J",
+        "position": "18"
+      },
+      {
+        "uscc": "7BG7FWWUHF6PL715X1",
         "expected": "K",
-        "provided": "N",
-        "position": "18",
-        "mutation_rule": "check_digit",
-        "derived_from": "EJ7BG7FWWUHF6PL71K"
+        "provided": "1",
+        "position": "18"
       }
-    ],
-    "generated_total": 6
+    ]
   },
   "public": [
     [

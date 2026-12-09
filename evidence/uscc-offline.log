@@ -1,13 +1,17 @@
-case        code                expected  actual    verdict
-positive-1  225QH3F09MN07MUPJ7  201       201       OK
-positive-2  FQCEW659BPQD60FWTD  201       201       OK
-positive-3  EJ7BG7FWWUHF6PL71K  201       201       OK
-negative-1  225QH3F09MN07MUPJ8  422       422       OK
-negative-2  FQCEW6Z9BPQD60FWTD  422       422       OK
-negative-3  EJ7BG7FWWUHF6PL71   422       422       OK
-public-1    91350100M000100Y43  201/3     201/3     OK
-public-2    91330100799655058B  201/B     201/B     OK
-public-3    91440300708461136T  201/T     201/T     OK
-public-4    914403001922038216  201/6     201/6     OK
+case            code                expected  actual    ac1_negative   edge_case  verdict
+positive-1      225QH3F09MN07MUPJ7  201       201       False          False      OK
+positive-2      FQCEW659BPQD60FWTD  201       201       False          False      OK
+positive-3      EJ7BG7FWWUHF6PL71K  201       201       False          False      OK
+negative-1      225QH3F09MN07MUPJ8  422       422       True           False      OK
+negative-2      FQCEW659BPQD60FWTF  422       422       True           False      OK
+negative-3      EJ7BG7FWWUHF6PL71N  422       422       True           False      OK
+edge-charset    FQCEW6Z9BPQD60FWTD  422       422       False          True       OK
+edge-truncated  EJ7BG7FWWUHF6PL71   422       422       False          True       OK
+edge-lowercase  fqcew659bpqd60fwtd  201       201       False          True       OK
+edge-space       EJ7BG7FWWUHF6PL71K 201       201       False          True       OK
+public-1        91350100M000100Y43  201/3     201/3     False          False      OK
+public-2        91330100799655058B  201/B     201/B     False          False      OK
+public-3        91440300708461136T  201/T     201/T     False          False      OK
+public-4        914403001922038216  201/6     201/6     False          False      OK
 mutation-18  930 mutations, 930 rejected, verdict OK
 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4

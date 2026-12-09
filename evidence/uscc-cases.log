@@ -9,9 +9,9 @@ kind      uscc                 computed expected provided status derived_from   
 positive  225QH3F09MN07MUPJ7   7        7        7        201    -                    none
 positive  FQCEW659BPQD60FWTD   D        D        D        201    -                    none
 positive  EJ7BG7FWWUHF6PL71K   K        K        K        201    -                    none
-negative  225QH3F09MN07MUPJ8   7        7        8        422    225QH3F09MN07MUPJ7   check_digit_replacement
-negative  FQCEW6Z9BPQD60FWTD   n/a      D        Z        422    FQCEW659BPQD60FWTD   charset_outside
-negative  EJ7BG7FWWUHF6PL71    K        K                 422    EJ7BG7FWWUHF6PL71K   truncated_17
+negative  225QH3F09MN07MUPJ8   7        7        8        422    225QH3F09MN07MUPJ7   check_digit
+negative  FQCEW659BPQD60FWTF   D        D        F        422    FQCEW659BPQD60FWTD   check_digit
+negative  EJ7BG7FWWUHF6PL71N   K        K        N        422    EJ7BG7FWWUHF6PL71K   check_digit
 distribution=count:200 valid:5 invalid:195 seed:20260910
 public_samples=4/4 (separate from AC1 3+3, not counted)
 CHECK=OK
