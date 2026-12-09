@@ -38,6 +38,7 @@ def test_length_and_charset_are_enforced() -> None:
     assert "I" not in USCC_CHECK_CHARS
 
 
-def test_lowercase_is_normalised() -> None:
+def test_lowercase_is_rejected() -> None:
     code = CASES["positive"][1]
-    assert validate_uscc(code.lower()) == code
+    with pytest.raises(UsccError, match="outside GB 32100-2016"):
+        validate_uscc(code.lower())

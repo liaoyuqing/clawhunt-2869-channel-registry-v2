@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.models import ActorAccount, Channel, ChannelAuditLog
 from tests.fixtures.uscc_cases import EDGE_CASES, FROZEN_CASES
@@ -29,10 +29,10 @@ def test_apply_rejects_bad_check_digit_with_422(manager, application_payload, la
     assert uscc[17] != expected
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=uscc))
     assert response.status_code == status, (label, response.text)
-    detail = response.json()["detail"][0]
-    assert detail["loc"][-1] == "uscc"
-    assert detail["type"] == "value_error"
-    assert f"expected {expected}" in detail["msg"]
+    body = response.json()
+    assert body["code"] == "USCC_CHECK_DIGIT_INVALID"
+    assert body["index"] == 17
+    assert f"expected {expected}" in body["detail"]
 
 
 
@@ -52,12 +52,42 @@ def test_apply_handles_robustness_edges(manager, application_payload) -> None:
     for label, bad, expected_status, rule in EDGE_CASES:
         response = manager.post("/api/ref/channels/apply", application_payload(uscc=bad))
         assert response.status_code == expected_status, (label, response.text)
+        body = response.json()
+        assert body["code"] == "USCC_FORMAT_INVALID", label
+        assert 0 <= body["index"] <= 18, label
         if rule == "charset_outside":
-            assert "outside GB 32100-2016" in response.json()["detail"][0]["msg"]
+            assert "outside GB 32100-2016" in body["detail"], label
         elif rule == "truncated_17":
-            assert "exactly 18" in response.json()["detail"][0]["msg"]
-        else:
-            assert response.json()["uscc"] == bad.strip().upper()
+            assert "exactly 18" in body["detail"], label
+
+
+def test_uscc_with_surrounding_space_is_422(manager, application_payload, session) -> None:
+    good = FROZEN_CASES[0][1]
+    response = manager.post("/api/ref/channels/apply", application_payload(uscc=f" {good} "))
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert body["code"] == "USCC_FORMAT_INVALID"
+    assert body["index"] == 0
+    assert session.scalar(select(func.count()).select_from(Channel)) == 0
+
+
+def test_uscc_lowercase_is_422(manager, application_payload, session) -> None:
+    good = FROZEN_CASES[1][1]
+    response = manager.post("/api/ref/channels/apply", application_payload(uscc=good.lower()))
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert body["code"] == "USCC_FORMAT_INVALID"
+    assert body["index"] == 0
+    assert session.scalar(select(func.count()).select_from(Channel)) == 0
+
+
+def test_uscc_valid_value_is_stored_verbatim(manager, application_payload, session) -> None:
+    good = FROZEN_CASES[2][1]
+    response = manager.post("/api/ref/channels/apply", application_payload(uscc=good))
+    assert response.status_code == 201, response.text
+    assert response.json()["uscc"] == good
+    channel = session.scalar(select(Channel).where(Channel.uscc == good))
+    assert channel is not None and channel.uscc == good and len(channel.uscc) == 18
 
 
 def test_duplicate_uscc_conflicts(manager, application_payload) -> None:

@@ -7,6 +7,9 @@ multiplied by the weights below, summed, reduced modulo 31, and mapped through
 the check-character set to produce position 18. Position 18 is the check
 character itself and therefore carries no weight: the table has 17 entries,
 not 18, by definition of the standard.
+
+The server never normalises input: no strip, no case folding. The stored value
+is exactly the request value, so one subject cannot appear in several forms.
 """
 
 USCC_LENGTH = 18
@@ -20,6 +23,11 @@ USCC_WEIGHTS = (1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28) 
 
 class UsccError(ValueError):
     """Raised when a unified social credit code fails format or check-digit validation."""
+
+    def __init__(self, message: str, *, code: str = "USCC_INVALID", index: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.index = index
 
 
 def _char_value(ch: str) -> int:
@@ -37,15 +45,27 @@ def check_digit(body: str) -> str:
 
 
 def validate_uscc(raw: str | None) -> str:
+    """Return the code unchanged, or raise UsccError with the first bad index."""
     if raw is None:
-        raise UsccError("USCC is required")
-    code = raw.strip().upper()
-    if len(code) != USCC_LENGTH:
-        raise UsccError("USCC must be exactly 18 characters")
-    for ch in code:
+        raise UsccError("USCC is required", code="USCC_FORMAT_INVALID")
+    for index, ch in enumerate(raw):
         if ch not in USCC_CHECK_CHARS:
-            raise UsccError(f"USCC contains a character outside GB 32100-2016 charset: {ch!r}")
-    expected = check_digit(code[:17])
-    if code[17] != expected:
-        raise UsccError(f"USCC check digit mismatch: expected {expected}")
-    return code
+            raise UsccError(
+                f"USCC contains a character outside GB 32100-2016 charset: {ch!r}",
+                code="USCC_FORMAT_INVALID",
+                index=index,
+            )
+    if len(raw) != USCC_LENGTH:
+        raise UsccError(
+            f"USCC must be exactly 18 characters, got {len(raw)}",
+            code="USCC_FORMAT_INVALID",
+            index=min(len(raw), USCC_LENGTH),
+        )
+    expected = check_digit(raw[:17])
+    if raw[17] != expected:
+        raise UsccError(
+            f"USCC check digit mismatch: expected {expected}",
+            code="USCC_CHECK_DIGIT_INVALID",
+            index=17,
+        )
+    return raw

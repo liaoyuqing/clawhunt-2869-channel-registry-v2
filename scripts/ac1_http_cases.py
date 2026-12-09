@@ -129,16 +129,19 @@ def main(argv: list[str] | None = None) -> int:
                     ok = False
                 if kind == "negative":
                     try:
-                        problem = response.json()["detail"][0]
-                    except (KeyError, IndexError, ValueError):
+                        problem = response.json()
+                        problem_code = problem["code"]
+                        problem_index = problem["index"]
+                    except (KeyError, ValueError):
                         ok = False
                         continue
-                    if problem.get("loc", [])[-1:] != ["uscc"]:
+                    if problem_code != "USCC_CHECK_DIGIT_INVALID":
                         ok = False
-                    msg = problem.get("msg", "")
-                    if row.get("mutation_rule") == "check_digit":
-                        ok = ok and "check digit mismatch" in msg
-                    else:
+                    if problem_index != 17:
+                        ok = False
+                    if row.get("mutation_rule") != "check_digit":
+                        ok = False
+                    if "check digit mismatch" not in problem.get("detail", ""):
                         ok = False
         for index, (code, expected) in enumerate(PUBLIC_CASES, start=1):
             response = post_case(client, payload(code, 100 + index))

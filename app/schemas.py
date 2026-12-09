@@ -4,9 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
-from .uscc import UsccError, validate_uscc
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PartnerType = Literal["agency", "referrer", "platform", "media"]
 
@@ -22,14 +20,6 @@ class ChannelApplyIn(BaseModel):
     intent_note: str = Field(min_length=10, max_length=2000)
     license_file_key: str = Field(min_length=3, max_length=256)
     owner_staff_id: str | None = Field(default=None, max_length=64)
-
-    @field_validator("uscc")
-    @classmethod
-    def _validate_uscc(cls, value: str) -> str:
-        try:
-            return validate_uscc(value)
-        except UsccError as exc:
-            raise ValueError(str(exc)) from exc
 
 
 class ChannelReviewIn(BaseModel):

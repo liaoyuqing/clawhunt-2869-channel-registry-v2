@@ -72,9 +72,13 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        content: dict[str, object] = {"detail": exc.message, "code": exc.code}
+        index = getattr(exc, "index", None)
+        if index is not None:
+            content["index"] = index
         return JSONResponse(
             status_code=exc.status_code,
-            content={"detail": exc.message, "code": exc.code},
+            content=content,
         )
 
     @app.get("/healthz")

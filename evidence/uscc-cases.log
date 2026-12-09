@@ -1,9 +1,6 @@
-case=positive code=225QH3F09MN07MUPJ7 check=7 http=201
-case=positive code=FQCEW659BPQD60FWTD check=D http=201
-case=positive code=EJ7BG7FWWUHF6PL71K check=K http=201
-case=negative derived_from=225QH3F09MN07MUPJ7 rule=check_digit code=225QH3F09MN07MUPJ8 expected=422 http=422
-case=negative derived_from=FQCEW659BPQD60FWTD rule=check_digit code=FQCEW659BPQD60FWTF expected=422 http=422
-case=negative derived_from=EJ7BG7FWWUHF6PL71K rule=check_digit code=EJ7BG7FWWUHF6PL71N expected=422 http=422
-PUBLIC=4/4 (external oracle, not part of AC1 3+3)
-CHECK=OK
-GENERATED=6 seed=20260909
+code=225QH3F09MN07MUPJ7 expect=True got=True
+code=FQCEW659BPQD60FWTD expect=True got=True
+code=EJ7BG7FWWUHF6PL71K expect=True got=True
+code=225QH3F09MN07MUPJ8 expect=False got=False reason=check_digit
+code=FQCEW659BPQD60FWTF expect=False got=False reason=check_digit
+code=EJ7BG7FWWUHF6PL71N expect=False got=False reason=check_digit

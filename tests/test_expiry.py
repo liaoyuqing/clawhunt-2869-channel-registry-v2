@@ -90,7 +90,7 @@ def test_suspended_channel_is_not_counted_twice(make_channel, session) -> None:
     assert result.skipped == 1
 
 
-def test_worker_entry_point_returns_counts(monkeypatch, session) -> None:
+def _run_worker(monkeypatch, session) -> dict[str, int]:
     from app.tasks import expiry_worker
 
     class _Ctx:
@@ -102,9 +102,45 @@ def test_worker_entry_point_returns_counts(monkeypatch, session) -> None:
 
     monkeypatch.setattr(expiry_worker, "get_engine", lambda: None)
     monkeypatch.setattr(expiry_worker, "Session", lambda engine: _Ctx())
-    assert expiry_worker.run_once() == {
+    return expiry_worker.run_once()
+
+
+def test_worker_entry_point_returns_counts(monkeypatch, session) -> None:
+    assert _run_worker(monkeypatch, session) == {
         "scanned": 0,
         "reminders_created": 0,
         "suspended": 0,
         "skipped": 0,
     }
+
+
+def test_expiry_job_marks_suspended_on_expiry_day(make_channel, session, monkeypatch) -> None:
+    channel_id = make_channel(status="active", valid_to=date.today())
+    result = _run_worker(monkeypatch, session)
+    assert result["scanned"] == 1
+    assert result["suspended"] == 1
+    session.expire_all()
+    channel = session.get(Channel, uuid.UUID(channel_id))
+    assert channel is not None and channel.status == "suspended"
+    actions = session.scalars(select(ChannelAuditLog.action)).all()
+    assert "agreement_expired_suspend" in actions
+
+
+def test_reminder_30_days_before_expiry_creates_notification(
+    make_channel, session, monkeypatch
+) -> None:
+    due = date.today() + timedelta(days=30)
+    channel_id = make_channel(status="active", valid_to=due)
+    first = _run_worker(monkeypatch, session)
+    assert first["reminders_created"] == 1
+    assert first["suspended"] == 0
+    reminder = session.scalars(select(ChannelReminder)).one()
+    assert reminder.kind == "agreement_expiry_30d"
+    assert reminder.due_date == due
+    assert reminder.staff_id == "staff-1001"
+    assert uuid.UUID(channel_id) == reminder.channel_id
+    second = _run_worker(monkeypatch, session)
+    assert second["reminders_created"] == 0
+    assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 1
+    session.expire_all()
+    assert session.get(Channel, uuid.UUID(channel_id)).status == "active"

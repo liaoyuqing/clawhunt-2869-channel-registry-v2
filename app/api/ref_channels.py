@@ -10,6 +10,8 @@ from ..db import get_db
 from ..schemas import CanSubmitReportOut, ChannelApplyIn, ChannelOut
 from ..security import Actor, current_actor
 from ..services import channels, reports
+from ..services.errors import UsccInvalid
+from ..uscc import UsccError, validate_uscc
 
 router = APIRouter(prefix="/api/ref/channels", tags=["ref-channels"])
 
@@ -19,6 +21,13 @@ ActorDep = Annotated[Actor, Depends(current_actor)]
 
 @router.post("/apply", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
 def apply_channel(payload: ChannelApplyIn, session: DbSession, actor: ActorDep) -> ChannelOut:
+    # Strict 18-position check at the edge: no strip, no case folding. The
+    # request value is persisted exactly as sent, so an illegal spelling is
+    # rejected instead of being normalised into a different subject.
+    try:
+        validate_uscc(payload.uscc)
+    except UsccError as exc:
+        raise UsccInvalid(str(exc), code=exc.code, index=exc.index) from exc
     channel = channels.create_application(session, payload, actor)
     return ChannelOut.model_validate(channel)
 

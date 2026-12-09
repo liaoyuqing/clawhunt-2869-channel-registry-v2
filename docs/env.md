@@ -8,7 +8,7 @@ Versions this repository was actually exercised against:
 | FastAPI | 0.165.2 | pinned in requirements.txt |
 | SQLAlchemy | 2.1.10 | 2.x API only |
 | Alembic | 1.20.1 | migrations 0001 -> 0007 |
-| Pydantic | 2.14.4 | field_validator drives the 422 |
+| Pydantic | 2.14.4 | request/response models; USCC is validated in the entry route, not here |
 | PostgreSQL | 16.16 | production and acceptance target; SQLite is offline-unit-test only |
 | pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
 | psycopg | 3.3.9 (binary) | PostgreSQL driver |

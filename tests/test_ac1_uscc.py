@@ -23,10 +23,10 @@ def test_ac1_negative_returns_422(manager, application_payload, label, uscc, sta
     assert rule == "check_digit" and uscc[17] != expected
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=uscc))
     assert response.status_code == 422, (label, response.text)
-    detail = response.json()["detail"][0]
-    assert detail["loc"][-1] == "uscc"
-    assert detail["type"] == "value_error"
-    assert f"expected {expected}" in detail["msg"]
+    body = response.json()
+    assert body["code"] == "USCC_CHECK_DIGIT_INVALID"
+    assert body["index"] == 17
+    assert f"expected {expected}" in body["detail"]
 
 
 @pytest.mark.parametrize("uscc,parent,expected", [(r[1], r[5], r[3]) for r in NEGATIVE])
@@ -41,6 +41,8 @@ def test_charset_error_is_not_reported_as_check_digit(manager, application_paylo
     bad = good[:17] + "Z"
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=bad))
     assert response.status_code == 422, response.text
-    message = response.json()["detail"][0]["msg"]
-    assert "outside GB 32100-2016" in message
-    assert "check digit mismatch" not in message
+    body = response.json()
+    assert body["code"] == "USCC_FORMAT_INVALID"
+    assert body["index"] == 17
+    assert "outside GB 32100-2016" in body["detail"]
+    assert "check digit mismatch" not in body["detail"]

@@ -18,8 +18,8 @@ def make_valid(rng: random.Random) -> str:
 
 
 def _derive(parent: str, index: int) -> dict[str, str]:
-    """Derive an AC1 negative: same 17 body chars, a different valid check char."""
-    expected = parent[17]
+    """Derive an AC1 negative: recompute the check digit, then replace it."""
+    expected = check_digit(parent[:17])
     provided = USCC_CHECK_CHARS[(USCC_CHECK_CHARS.index(expected) + index + 1) % len(USCC_CHECK_CHARS)]
     return {
         "uscc": parent[:17] + provided,

@@ -32,7 +32,7 @@ app/services/nonce.py         过期 nonce 清理
 app/services/reports.py       can_submit_report
 app/services/audit.py         审计日志写入
 app/models.py                 9 张表（含 ref_actor、ref_actor_key、ref_actor_nonce）
-app/schemas.py                Pydantic 入参/出参（USCC 校验失败返回 422）
+app/schemas.py                Pydantic 入参/出参（类型与长度约束）
 app/security.py               HMAC 签名、密钥表查表、服务端角色、重放防护
 app/tasks/expiry_worker.py    到期扫描调度入口
 app/tasks/nonce_cleanup.py    nonce 清理任务入口
@@ -43,7 +43,7 @@ migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
-tests/                        112 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
+tests/                        119 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
@@ -107,7 +107,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，112 条）：
+测试三种跑法（均 EXIT=0，119 条）：
 
 ```
 python -m pytest tests -q
@@ -128,7 +128,7 @@ python -m pytest tests -q
 
 AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_cases(seed=20260909)` 生成（模块常量），
 `tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
-3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：只改第 18 位为另一合法字符）；字符集外 Z、17 位截断、小写、首尾空格是单独的边界用例，不属于 AC1 反例，
+3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：用同一算法重算校验位后再换成另一合法字符）；字符集外 Z、17 位截断、小写、首尾空格是单独的边界用例，不属于 AC1 反例，均 422（服务端不做隐式归一化），
 生成脚本只用于说明夹具来源并复现。
 `pytest.ini` 已关闭缓存目录，仓库不留 `__pycache__` 与 `.pytest_cache`。
 
@@ -159,7 +159,9 @@ active 或 suspended --terminate--> terminated（终态）
 `1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28`，`CHARSET` 是 31 个校验字符
 `0123456789ABCDEFGHJKLMNPQRTUWXY`（不含 I、O、S、V、Z）；`USCC_CHECK_CHARS` 是它的兼容别名，`assert len(CHARSET) == 31` 在导入时执行。权重只作用于 18 位代码的前 17 位，
 第 18 位是校验码本身、不参与加权，因此权重表长度是 17 而不是 18。
-校验失败在 Pydantic 层抛 ValueError，FastAPI 返回 422，定位到 body.uscc。
+校验在入口 `POST /api/ref/channels/apply` 执行，不做 strip / upper：长度≠18 或含字符集外字符（含小写、空格）返回 422
+`{"code":"USCC_FORMAT_INVALID","index":n}`（n 为第一个非法位）；校验位不符返回 422
+`{"code":"USCC_CHECK_DIGIT_INVALID","index":17}`；通过后请求值原样入库。
 
 公开样例对拍（期望值来自公开登记/标准示例，不是本仓库计算的结果）：
 
@@ -237,8 +239,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：112 passed（SQLite 内存库）
-- pytest-pg16.log：112 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：119 passed（SQLite 内存库）
+- pytest-pg16.log：119 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

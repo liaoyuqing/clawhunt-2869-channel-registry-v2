@@ -28,3 +28,14 @@ class InvalidTransition(DomainError):
 class OwnerStaffNotInOrg(DomainError):
     status_code = 422
     code = "OWNER_STAFF_NOT_IN_ORG"
+
+
+class UsccInvalid(DomainError):
+    """Entry-level USCC rejection: 422 with a machine-readable position."""
+
+    status_code = 422
+
+    def __init__(self, message: str, *, code: str, index: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.index = index
