@@ -11,7 +11,9 @@ not 18, by definition of the standard.
 
 USCC_LENGTH = 18
 # GB 32100-2016 check-character set: 31 characters, I/O/S/V/Z excluded.
-USCC_CHECK_CHARS = "0123456789ABCDEFGHJKLMNPQRTUWXY"
+CHARSET = "0123456789ABCDEFGHJKLMNPQRTUWXY"
+assert len(CHARSET) == 31
+USCC_CHECK_CHARS = CHARSET
 # One weight for each of the 17 body positions; position 18 is the check digit.
 USCC_WEIGHTS = (1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28)  # 17 个
 

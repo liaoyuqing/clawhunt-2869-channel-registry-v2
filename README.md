@@ -42,7 +42,7 @@ migrations/versions/0003_actor_nonce.py
 migrations/versions/0004_actor_key.py
 migrations/versions/0005_agreement_version.py
 migrations/versions/0006_audit_request_id.py
-tests/                        89 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
+tests/                        91 条用例（静态夹具 3 正例 / 3 反例 + 4 个公开样例 + 密钥生命周期 + 协议版本并发）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/core_kernel.py         状态机/到期/RBAC 自包含内核（4 行输出）
@@ -105,7 +105,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-SQLite 内存库（默认，无需外部服务，89 条）：
+SQLite 内存库（默认，无需外部服务，91 条）：
 
 ```
 python -m pytest tests -q
@@ -150,8 +150,8 @@ active 或 suspended --terminate--> terminated（终态）
 ## 7. USCC 校验
 
 `app/uscc.py` 按 GB 32100-2016 第 5.2 条命名常量：`USCC_WEIGHTS` 是 17 个权重
-`1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28`，`USCC_CHECK_CHARS` 是 31 个校验字符
-`0123456789ABCDEFGHJKLMNPQRTUWXY`（不含 I、O、S、V、Z）。权重只作用于 18 位代码的前 17 位，
+`1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28`，`CHARSET` 是 31 个校验字符
+`0123456789ABCDEFGHJKLMNPQRTUWXY`（不含 I、O、S、V、Z）；`USCC_CHECK_CHARS` 是它的兼容别名，`assert len(CHARSET) == 31` 在导入时执行。权重只作用于 18 位代码的前 17 位，
 第 18 位是校验码本身、不参与加权，因此权重表长度是 17 而不是 18。
 校验失败在 Pydantic 层抛 ValueError，FastAPI 返回 422，定位到 body.uscc。
 
@@ -165,7 +165,7 @@ active 或 suspended --terminate--> terminated（终态）
 | 914403001922038216 | 6 |
 
 `tests/test_uscc_public.py` 断言每个样例 computed == expected 且 `validate_uscc` 通过；
-另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）。
+另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）；并断言 `CHARSET` 恰为上述 31 个字符（difflib 无差异），对 31 个字符逐一构造合法码，含 G 的码正常受理。
 
 固定种子 20260909 的生成脚本仅用于复现静态夹具并打印 HTTP 状态码：
 
@@ -231,8 +231,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：89 passed（SQLite 内存库）
-- pytest-pg16.log：89 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：91 passed（SQLite 内存库）
+- pytest-pg16.log：91 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：静态夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
