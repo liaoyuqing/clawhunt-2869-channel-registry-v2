@@ -1,9 +1,8 @@
+2026-12-09 anonymous curl.exe, no Authorization header, -L -sS -o NUL -w %{http_code}
 200 https://api.github.com/repos/liaoyuqing/clawhunt-2869-channel-registry-v2
 200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/README.md
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/app/security.py
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/docs/s2-iam-contract.md
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/scripts/verify_uscc_offline.py
+200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/app/services/owners.py
+200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/app/services/state.py
 200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/evidence/ac-states.log
-200 https://raw.githubusercontent.com/liaoyuqing/clawhunt-2869-channel-registry-v2/main/evidence/uscc-offline.log
 200 https://codeload.github.com/liaoyuqing/clawhunt-2869-channel-registry-v2/tar.gz/refs/heads/main
 200 https://github.com/liaoyuqing/clawhunt-2869-channel-registry-v2
