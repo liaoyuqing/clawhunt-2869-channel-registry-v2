@@ -7,9 +7,9 @@ Versions this repository was actually exercised against:
 | Python | 3.11.9 | 3.11+ required (PEP 604 unions) |
 | FastAPI | 0.165.2 | pinned in requirements.txt |
 | SQLAlchemy | 2.1.10 | 2.x API only |
-| Alembic | 1.20.1 | migrations 0001 -> 0008 |
+| Alembic | 1.20.1 | migrations 0001 -> 0010 |
 | Pydantic | 2.14.4 | request/response models; USCC is validated in the entry route, not here |
-| PostgreSQL | 16.16 | production and acceptance target; SQLite is offline-unit-test only |
+| PostgreSQL | 16.2 | production and acceptance target (16.x); SQLite is offline-unit-test only |
 | pg_trgm | 1.6 | available on the test cluster; this schema does not require it |
 | psycopg | 3.3.9 (binary) | PostgreSQL driver |
 | pytest / httpx | 8.4.2 / 0.28.1 | test-only, pinned in requirements-dev.txt |
@@ -42,7 +42,7 @@ python -m pytest tests -q
 ```
 
 SQLite is never the runtime default: production and acceptance always use
-PostgreSQL 16.16 through `DATABASE_URL`. For tests, a bare `pytest -q` with no
+PostgreSQL 16 through `DATABASE_URL`. For tests, a bare `pytest -q` with no
 `TEST_DATABASE_URL` and no `TEST_SQLITE_URL` falls back to an in-memory SQLite
 database and prints one notice; explicit `TEST_SQLITE_URL` uses that SQLite URL.
 Setting `TEST_DATABASE_URL` runs the same suite on PostgreSQL; the schema must

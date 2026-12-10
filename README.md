@@ -48,7 +48,7 @@ migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
 migrations/versions/0009_uscc_charset_check.py
 migrations/versions/0010_reminders_partial_uscc.py
-tests/                        146 条用例（USCC 生成/边界/归一化/唯一、状态机、到期与 30 天提醒、RBAC、列表、上传、签名与密钥生命周期）
+tests/                        151 条用例（USCC 生成/边界/归一化/唯一、状态机、到期与 30 天提醒、RBAC、列表、上传、签名与密钥生命周期）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/verify_uscc_standalone.py  34 行零依赖校验（交叉核对权重）
@@ -68,7 +68,7 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0010，不需要 Docker、Redis。
+Python 3.11+。生产与验收环境一律 PostgreSQL 16（实测 16.2）；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0010，不需要 Docker、Redis。
 `requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，`requirements.lock.txt` 是 30 个包的完整锁定（`pip install -r requirements.lock.txt`）；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
@@ -112,7 +112,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，146 条）：
+测试三种跑法（均 EXIT=0，151 条）：
 
 ```
 python -m pytest tests -q
@@ -132,8 +132,8 @@ python -m pytest tests -q
 ```
 
 AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_cases(seed=20260909)` 生成（模块常量），
-`tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
-3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：用同一算法重算校验位后再换成另一合法字符）；字符集外 Z、17 位截断是单独的边界用例（均 422）；小写与首尾空格在入口归一化后接受（201，落库大写），不属于 AC1 反例，
+`tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 生成，前 8 位固定为 91 + 真实行政区划码（330100 杭州 / 440300 深圳 / 350100 福州），后 9 位随机，第 18 位按国标现算；
+3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：保留前 17 位，把第 18 位在字符集内后移一位）；字符集外 Z、17 位截断是单独的边界用例（均 422）；小写与首尾空格在入口归一化后接受（201，落库大写），不属于 AC1 反例，
 生成脚本只用于说明夹具来源并复现。
 `pytest.ini` 已关闭缓存目录，仓库不留 `__pycache__` 与 `.pytest_cache`。
 
@@ -142,7 +142,7 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 | 方法 | 路径 | 角色 | 说明 |
 | --- | --- | --- | --- |
 | POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；入口 strip+upper 后校验，USCC 校验位错误返回 422 带 index；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
-| POST | `/api/ref/channels/{id}/license-file` | 任意已签名主体 | 资质文件上传：按魔数只接受 PDF（%PDF-）与 DOCX（PK\x03\x04），>10 MiB 返回 413 PAYLOAD_TOO_LARGE，其余类型 415 UNSUPPORTED_MEDIA_TYPE；只落生成的 key、sha256 与字节数 |
+| POST | `/api/ref/channels/{id}/license-file` | 任意已签名主体 | 资质文件上传：按魔数白名单只接受 PDF（%PDF-）、PNG、JPEG 与 ZIP（PK\x03\x04），>10 MiB 返回 413 PAYLOAD_TOO_LARGE，其余类型 415；storage_key 固定 `org_id/32hex.ext`，正则与 base 内 resolve 双重校验，越界 400 STORAGE_KEY_UNSAFE；只落生成的 key、sha256 与字节数 |
 | GET | `/api/admin/ref/channels` | 任意已签名主体 | 按 status / partner_type / owner_staff_id / 协议到期区间筛选 |
 | POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录；非 channel_manager 403 FORBIDDEN_ROLE |
 | POST | `/api/admin/ref/channels/{id}/suspend` | channel_manager | active 转 suspended，必填原因 |
@@ -181,7 +181,7 @@ active 或 suspended --terminate--> terminated（终态）
 `tests/test_uscc_public.py` 断言每个样例 computed == expected 且 `validate_uscc` 通过；
 另取 31 个通过校验的码，逐个把第 18 位改写成其余 30 个合法字符，断言全部被拒（930 组）；并断言 `CHARSET` 恰为上述 31 个字符（difflib 无差异），对 31 个字符逐一构造合法码，含 G 的码正常受理。
 
-`scripts/gen_uscc_cases.py` 复用同一生成函数，逐行打印六个码的期望与实际校验结果（六行全部符合预期时 EXIT=0）；`scripts/verify_uscc_standalone.py` 是同算法零依赖精简版，不 clone 也能运行并打印六行布尔值：
+`scripts/gen_uscc_cases.py` 用同一算法与种子现场生成并逐行打印六个码的期望与实际校验结果（六行全部符合预期时 EXIT=0），不 import 仓库任何模块；`scripts/verify_uscc_standalone.py` 是同算法零依赖精简版，不 clone 也能运行并打印六行布尔值：
 
 ```
 python scripts/gen_uscc_cases.py
@@ -235,7 +235,7 @@ python -m app.tasks.expiry_worker --once
 - 协议记录带 `version`：上传或修改协议时递增；终止请求可带 `agreement_version`，与库中不一致
   返回 409 `STALE_VERSION`，并发两次终止只有第一次生效。
 - 报备模块调用 `can_submit_report(session, channel_id)`，suspended 与 terminated 返回 False。
-- 附件只存对象存储 key 与 SHA-256（license_file_key、license_sha256、file_key），本模块不落二进制；上传前按魔数判定 PDF/DOCX 并限制 10 MiB。
+- 附件只存对象存储 key 与 SHA-256（license_file_key、license_sha256、file_key），本模块不落二进制；上传前按魔数白名单判定 PDF/PNG/JPEG/ZIP 并限制 10 MiB，storage_key 只允许 `org_id/32hex.ext` 且必须落在上传根目录内。
 
 ## 10. 数据约定
 
@@ -246,13 +246,13 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：146 passed（SQLite 内存库）
-- pytest-pg16.log：146 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：151 passed（SQLite 内存库）
+- pytest-pg16.log：151 passed（PostgreSQL 16.2）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201
 - core-kernel.log：状态机/到期/RBAC 内核 3 正 1 反输出
-- uscc-cases.log、uscc-cases.json：种子、生成总数、10 个码与 200 样本分布
+- uscc-cases.log、uscc-cases.json：种子、生成总数、6 个码与 200 样本分布
 - alembic-sqlite.log：迁移 0001、0002、0003、0004、0005、0006、0007、0008
 - pg16-tables.log：PostgreSQL 上的表、列、索引与约束
 - http-smoke.log：运行中实例的健康检查、201 与 422

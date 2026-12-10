@@ -1,22 +1,25 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- <venv>
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- <venv>\python.exe
 hypothesis profile 'default'
 metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.4.2', 'pluggy': '1.7.0'}, 'Plugins': {'hypothesis': '6.170.27', 'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'timeout': '2.3.1', 'xdist': '3.6.1', 'schemathesis': '4.35.0', 'Faker': '40.69.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': '<local-path>'}
-rootdir: <workspace>_r15
+rootdir: <workspace>
 configfile: pytest.ini
 plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collecting ... collected 10 items
+collecting ... collected 13 items
 
-tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-1-225QH3F09MN07MUPJ7-201-7-7---none] PASSED [ 10%]
-tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-2-FQCEW659BPQD60FWTD-201-D-D---none] PASSED [ 20%]
-tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-3-EJ7BG7FWWUHF6PL71K-201-K-K---none] PASSED [ 30%]
-tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-1-225QH3F09MN07MUPJ8-422-7-8-225QH3F09MN07MUPJ7-check_digit] PASSED [ 40%]
-tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-2-FQCEW659BPQD60FWTF-422-D-F-FQCEW659BPQD60FWTD-check_digit] PASSED [ 50%]
-tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-3-EJ7BG7FWWUHF6PL71N-422-K-N-EJ7BG7FWWUHF6PL71K-check_digit] PASSED [ 60%]
-tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[225QH3F09MN07MUPJ8-225QH3F09MN07MUPJ7-7] PASSED [ 70%]
-tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[FQCEW659BPQD60FWTF-FQCEW659BPQD60FWTD-D] PASSED [ 80%]
-tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[EJ7BG7FWWUHF6PL71N-EJ7BG7FWWUHF6PL71K-K] PASSED [ 90%]
+tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-1-91330100225QH3F09B-201-B-B---none] PASSED [  7%]
+tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-2-91440300MN07MUPJFM-201-M-M---none] PASSED [ 15%]
+tests/test_ac1_uscc.py::test_ac1_positive_returns_201[positive-3-91350100QCEW659BP2-201-2-2---none] PASSED [ 23%]
+tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-1-91330100225QH3F09C-422-B-C-91330100225QH3F09B-check_digit] PASSED [ 30%]
+tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-2-91440300MN07MUPJFN-422-M-N-91440300MN07MUPJFM-check_digit] PASSED [ 38%]
+tests/test_ac1_uscc.py::test_ac1_negative_returns_422[negative-3-91350100QCEW659BP3-422-2-3-91350100QCEW659BP2-check_digit] PASSED [ 46%]
+tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[91330100225QH3F09C-91330100225QH3F09B-B] PASSED [ 53%]
+tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[91440300MN07MUPJFN-91440300MN07MUPJFM-M] PASSED [ 61%]
+tests/test_ac1_uscc.py::test_ac1_negative_is_only_the_check_digit[91350100QCEW659BP3-91350100QCEW659BP2-2] PASSED [ 69%]
+tests/test_ac1_uscc.py::test_positive_cases_have_valid_prefix_structure[positive-1-91330100225QH3F09B-201-B-B---none] PASSED [ 76%]
+tests/test_ac1_uscc.py::test_positive_cases_have_valid_prefix_structure[positive-2-91440300MN07MUPJFM-201-M-M---none] PASSED [ 84%]
+tests/test_ac1_uscc.py::test_positive_cases_have_valid_prefix_structure[positive-3-91350100QCEW659BP2-201-2-2---none] PASSED [ 92%]
 tests/test_ac1_uscc.py::test_charset_error_is_not_reported_as_check_digit PASSED [100%]
 
-============================= 10 passed in 0.91s ==============================
+============================= 13 passed in 0.40s ==============================

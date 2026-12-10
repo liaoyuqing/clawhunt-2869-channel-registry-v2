@@ -46,21 +46,21 @@ def validate(raw: str) -> tuple[bool, str]:
 # characters and changes only position 18 to another valid character,
 # so it fails on the check digit and nothing else.
 FROZEN = (
-    ("positive-1", "225QH3F09MN07MUPJ7", 201, ""),
-    ("positive-2", "FQCEW659BPQD60FWTD", 201, ""),
-    ("positive-3", "EJ7BG7FWWUHF6PL71K", 201, ""),
-    ("negative-1", "225QH3F09MN07MUPJ8", 422, "check_digit"),
-    ("negative-2", "FQCEW659BPQD60FWTF", 422, "check_digit"),
-    ("negative-3", "EJ7BG7FWWUHF6PL71N", 422, "check_digit"),
+    ("positive-1", "91330100225QH3F09B", 201, ""),
+    ("positive-2", "91440300MN07MUPJFM", 201, ""),
+    ("positive-3", "91350100QCEW659BP2", 201, ""),
+    ("negative-1", "91330100225QH3F09C", 422, "check_digit"),
+    ("negative-2", "91440300MN07MUPJFN", 422, "check_digit"),
+    ("negative-3", "91350100QCEW659BP3", 422, "check_digit"),
 )
 
 # Robustness edges: NOT AC1 negatives; reported separately below.
 # Lowercase and surrounding spaces are rejected, not normalised.
 EDGE = (
-    ("edge-charset", "FQCEW6Z9BPQD60FWTD", 422, "charset"),
-    ("edge-truncated", "EJ7BG7FWWUHF6PL71", 422, "length"),
-    ("edge-lowercase", "fqcew659bpqd60fwtd", 422, "charset"),
-    ("edge-space", " EJ7BG7FWWUHF6PL71K ", 422, "charset"),
+    ("edge-charset", "91330100225QH3F09Z", 422, "charset"),
+    ("edge-truncated", "91330100225QH3F09", 422, "length"),
+    ("edge-lowercase", "91330100225qh3f09b", 422, "charset"),
+    ("edge-space", " 91330100225QH3F09B ", 422, "charset"),
 )
 
 # Public samples; the expected character is printed in the published source.

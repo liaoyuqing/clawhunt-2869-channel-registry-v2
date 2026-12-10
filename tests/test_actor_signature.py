@@ -97,7 +97,7 @@ def test_identical_retry_returns_the_original_response(manager, application_payl
 
 
 def test_non_2xx_response_is_not_replayed(manager, application_payload) -> None:
-    payload = application_payload(uscc="225QH3F09MN07MUPJ8")
+    payload = application_payload(uscc="91330100225QH3F09C")
     body = manager._body(payload)
     headers = manager.headers(
         "POST", "/api/ref/channels/apply", body, nonce=secrets.token_hex(16)
@@ -110,7 +110,7 @@ def test_non_2xx_response_is_not_replayed(manager, application_payload) -> None:
 
 
 def test_failed_request_with_new_nonce_is_processed_again(manager, application_payload) -> None:
-    payload = application_payload(uscc="225QH3F09MN07MUPJ8")
+    payload = application_payload(uscc="91330100225QH3F09C")
     body = manager._body(payload)
     first_headers = manager.headers(
         "POST", "/api/ref/channels/apply", body, nonce=secrets.token_hex(16)

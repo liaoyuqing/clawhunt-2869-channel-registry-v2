@@ -40,12 +40,12 @@ def test_apply_rejects_bad_check_digit_with_422(manager, application_payload, la
 
 def test_frozen_fixture_is_static() -> None:
     assert [c[1] for c in FROZEN_CASES] == [
-        "225QH3F09MN07MUPJ7",
-        "FQCEW659BPQD60FWTD",
-        "EJ7BG7FWWUHF6PL71K",
-        "225QH3F09MN07MUPJ8",
-        "FQCEW659BPQD60FWTF",
-        "EJ7BG7FWWUHF6PL71N",
+        "91330100225QH3F09B",
+        "91440300MN07MUPJFM",
+        "91350100QCEW659BP2",
+        "91330100225QH3F09C",
+        "91440300MN07MUPJFN",
+        "91350100QCEW659BP3",
     ]
     assert {c[6] for c in NEGATIVE} == {"check_digit"}
 
@@ -182,7 +182,7 @@ def test_same_org_owner_is_accepted_and_audited(session, manager, application_pa
 
 def test_create_channel_invalid_uscc_422_with_index(manager, application_payload, session) -> None:
     response = manager.post(
-        "/api/ref/channels/apply", application_payload(uscc="225QH3F09MN07MUPJ8")
+        "/api/ref/channels/apply", application_payload(uscc="91330100225QH3F09C")
     )
     assert response.status_code == 422, response.text
     body = response.json()

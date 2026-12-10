@@ -230,7 +230,7 @@ def application_payload():
             contact_name="联系人甲",
             contact_phone="13800000000",
             intent_note="希望承接园区会员企业的转介绍与到访转化业务。",
-            license_file_key="licenses/demo-license.pdf",
+            license_file_key=f"{ORG_ID}/" + "0" * 32 + ".pdf",
             owner_staff_id="staff-1001",
         )
         body.update(overrides)

@@ -10,17 +10,23 @@ from app.uscc import USCC_CHECK_CHARS, check_digit
 # Fixed seed so every run regenerates the same three valid codes and mutations.
 SEED = 20260909
 MUTATION_RULES = ("check_digit",)
+# 91 = 企业登记, 330100 / 440300 / 350100 = 杭州 / 深圳 / 福州 的真实行政区划码.
+PREFIXES = ("91330100", "91440300", "91350100")
+ADMIN_DIVISIONS = ("330100", "440300", "350100")
+BODY_TAIL = 9
 
 
 def make_valid(rng: random.Random) -> str:
-    body = "".join(rng.choice(USCC_CHECK_CHARS) for _ in range(17))
+    """A structurally legal code: 91 + 6-digit division + 9 chars + check."""
+    prefix = rng.choice(PREFIXES)
+    body = prefix + "".join(rng.choice(USCC_CHECK_CHARS) for _ in range(BODY_TAIL))
     return body + check_digit(body)
 
 
-def _derive(parent: str, index: int) -> dict[str, str]:
-    """Derive an AC1 negative: recompute the check digit, then replace it."""
+def _derive(parent: str) -> dict[str, str]:
+    """Derive an AC1 negative: shift only position 18 by one charset step."""
     expected = check_digit(parent[:17])
-    provided = USCC_CHECK_CHARS[(USCC_CHECK_CHARS.index(expected) + index + 1) % len(USCC_CHECK_CHARS)]
+    provided = USCC_CHECK_CHARS[(USCC_CHECK_CHARS.index(expected) + 1) % len(USCC_CHECK_CHARS)]
     return {
         "uscc": parent[:17] + provided,
         "expected": expected,
@@ -42,14 +48,16 @@ def generate_cases(seed: int = SEED, limit: int = 100000) -> dict[str, Any]:
     positives: list[str] = []
     examined = 0
     while len(positives) < 3 and examined < limit:
-        candidate = make_valid(rng)
+        prefix = PREFIXES[examined % len(PREFIXES)]
+        body = prefix + "".join(rng.choice(USCC_CHECK_CHARS) for _ in range(BODY_TAIL))
         examined += 1
+        candidate = body + check_digit(body)
         if candidate not in positives:
             positives.append(candidate)
     negatives: list[str] = []
     details: list[dict[str, str]] = []
-    for index, parent in enumerate(positives):
-        row = _derive(parent, index)
+    for parent in positives:
+        row = _derive(parent)
         row["derived_from"] = parent
         negatives.append(row["uscc"])
         details.append(row)

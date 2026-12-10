@@ -22,7 +22,8 @@ FROZEN_CASES = generate_cases(seed=20260909)["frozen"]
 # Robustness only: these are NOT AC1 negatives (not check-digit-only, 18-char,
 # in-charset codes). They exercise the length and charset checks after the
 # entry point has trimmed surrounding blanks and folded the value to upper case.
+_GOOD = FROZEN_CASES[0][1]
 EDGE_CASES: tuple[tuple[str, str, int, str], ...] = (
-    ("edge-charset-z", "FQCEW6Z9BPQD60FWTD", 422, "charset_outside"),
-    ("edge-truncated-17", "EJ7BG7FWWUHF6PL71", 422, "truncated_17"),
+    ("edge-charset-z", _GOOD[:17] + "Z", 422, "charset_outside"),
+    ("edge-truncated-17", _GOOD[:17], 422, "truncated_17"),
 )

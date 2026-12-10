@@ -1,7 +1,7 @@
-positive-1 225QH3F09MN07MUPJ7 expected=201 actual=201
-positive-2 FQCEW659BPQD60FWTD expected=201 actual=201
-positive-3 EJ7BG7FWWUHF6PL71K expected=201 actual=201
-negative-1 225QH3F09MN07MUPJ8 expected=422 actual=422
-negative-2 FQCEW659BPQD60FWTF expected=422 actual=422
-negative-3 EJ7BG7FWWUHF6PL71N expected=422 actual=422
+positive-1 91330100225QH3F09B expected=201 actual=201
+positive-2 91440300MN07MUPJFM expected=201 actual=201
+positive-3 91350100QCEW659BP2 expected=201 actual=201
+negative-1 91330100225QH3F09C expected=422 actual=422
+negative-2 91440300MN07MUPJFN expected=422 actual=422
+negative-3 91350100QCEW659BP3 expected=422 actual=422
 RESULT: PASS cases=6 positive=3 negative=3

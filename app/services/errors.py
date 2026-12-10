@@ -51,6 +51,13 @@ class UnsupportedMedia(DomainError):
     code = "UNSUPPORTED_MEDIA_TYPE"
 
 
+class InvalidStorageKey(DomainError):
+    """Generated storage key breaks the layout or escapes the upload base."""
+
+    status_code = 400
+    code = "STORAGE_KEY_UNSAFE"
+
+
 class UsccInvalid(DomainError):
     """Entry-level USCC rejection: 422 with a machine-readable position."""
 

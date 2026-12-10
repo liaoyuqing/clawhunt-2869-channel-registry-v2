@@ -3,12 +3,12 @@
 C = "0123456789ABCDEFGHJKLMNPQRTUWXY"
 W = (1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28)
 CASES = (
-    ("positive-1", "225QH3F09MN07MUPJ7", 201),
-    ("positive-2", "FQCEW659BPQD60FWTD", 201),
-    ("positive-3", "EJ7BG7FWWUHF6PL71K", 201),
-    ("negative-1", "225QH3F09MN07MUPJ8", 422),
-    ("negative-2", "FQCEW659BPQD60FWTF", 422),
-    ("negative-3", "EJ7BG7FWWUHF6PL71N", 422),
+    ("positive-1", "91330100225QH3F09B", 201),
+    ("positive-2", "91440300MN07MUPJFM", 201),
+    ("positive-3", "91350100QCEW659BP2", 201),
+    ("negative-1", "91330100225QH3F09C", 422),
+    ("negative-2", "91440300MN07MUPJFN", 422),
+    ("negative-3", "91350100QCEW659BP3", 422),
 )
 
 def check(body):
