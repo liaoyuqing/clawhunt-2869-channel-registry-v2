@@ -4,6 +4,7 @@ import uuid
 from datetime import date, datetime, timezone
 
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -11,7 +12,13 @@ from ..models import Channel, ChannelAgreement, ChannelQualificationReview
 from ..schemas import AgreementIn, ChannelApplyIn
 from ..security import Actor
 from . import audit, owners
-from .errors import Conflict, InvalidTransition, NotFound, OwnerStaffNotInOrg
+from .errors import (
+    Conflict,
+    DuplicateUscc,
+    InvalidTransition,
+    NotFound,
+    OwnerStaffNotInOrg,
+)
 
 TRANSITIONS: dict[tuple[str, str], str] = {
     ("pending_review", "approve"): "active",
@@ -77,7 +84,7 @@ def create_application(session: Session, payload: ChannelApplyIn, actor: Actor) 
         .where(Channel.uscc == payload.uscc, Channel.deleted_at.is_(None))
     )
     if duplicate:
-        raise Conflict("a channel with this USCC already exists")
+        raise DuplicateUscc("a channel with this USCC already exists")
     org, site = _scope(actor)
     if payload.owner_staff_id and not owners.owner_in_org(session, org, payload.owner_staff_id):
         raise OwnerStaffNotInOrg(
@@ -99,7 +106,13 @@ def create_application(session: Session, payload: ChannelApplyIn, actor: Actor) 
         created_by=actor.user_id,
     )
     session.add(channel)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        if "uscc" not in str(exc.orig).lower():
+            raise Conflict("could not persist the channel") from exc
+        raise DuplicateUscc("a channel with this USCC already exists") from exc
     audit.record(
         session,
         channel_id=channel.id,

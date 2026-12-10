@@ -47,7 +47,8 @@ migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
 migrations/versions/0009_uscc_charset_check.py
-tests/                        144 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 2 类 + 归一化与路径 4 条 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 到期边界 3 条 + 端点与角色 2 条 + 列表筛选 4 条 + can_submit 3 条）
+migrations/versions/0010_reminders_partial_uscc.py
+tests/                        146 条用例（USCC 生成/边界/归一化/唯一、状态机、到期与 30 天提醒、RBAC、列表、上传、签名与密钥生命周期）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/verify_uscc_standalone.py  34 行零依赖校验（交叉核对权重）
@@ -67,8 +68,8 @@ evidence/                     实测日志与机器可读 AC 结果
 
 ## 3. 依赖与环境
 
-Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0009，不需要 Docker、Redis。
-`requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，两者都钉死版本；版本矩阵见 `docs/env.md`；
+Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于无数据库的离线单测，两者跑同一套 ORM 与迁移 0001–0010，不需要 Docker、Redis。
+`requirements.txt` 是运行时依赖，`requirements-dev.txt` 追加测试依赖，`requirements.lock.txt` 是 30 个包的完整锁定（`pip install -r requirements.lock.txt`）；版本矩阵见 `docs/env.md`；
 可选的 `docker-compose.yml` 只用于本地起 PostgreSQL 16。
 
 配置只从环境变量读取（不含默认密钥）：
@@ -79,7 +80,6 @@ Python 3.11+。生产与验收环境一律 PostgreSQL 16.16；SQLite 仅用于�
 | `TEST_DATABASE_URL` | PostgreSQL 测试连接串；设置后要求该 schema 已由迁移建表 |
 | `TEST_SQLITE_URL` | 仅离线单测：显式 SQLite URL；未设置时裸跑 pytest 自动用内存库 |
 | `REF_ORG_ID` / `REF_SITE_ID` | 缺省组织与站点 UUID |
-| `REMINDER_WINDOW_DAYS` | 到期提醒窗口，缺省 30 |
 | `APP_ACTOR_KEYS` | 种子脚本读取的 JSON：actor_id 到密钥（或 {role, secret}）；缺失即拒绝写入 |
 | `APP_BASE`、`SMOKE_ACTOR_ID`、`SMOKE_ACTOR_KEY_ID`、`SMOKE_ACTOR_SECRET` | 冒烟脚本使用的服务根地址与签名主体 |
 
@@ -93,7 +93,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host BIND --port PORT
 ```
 
-迁移链为 0001 -> 0009；预期输出 `Running upgrade 0008_upload_nonce_unique -> 0009_uscc_charset_check`，
+迁移链为 0001 -> 0010；预期输出 `Running upgrade 0009_uscc_charset_check -> 0010_reminders_partial_uscc`，
 服务打印 `Application startup complete.`，健康检查返回 status 为 ok 的 JSON。
 
 ## 4. 离线验证 USCC 校验器
@@ -112,7 +112,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，144 条）：
+测试三种跑法（均 EXIT=0，146 条）：
 
 ```
 python -m pytest tests -q
@@ -191,10 +191,11 @@ python scripts/core_kernel.py
 
 ## 8. 到期提醒与自动暂停
 
-`app/services/expiry.py` 的 `scan_agreement_expiry(session, today=None, window_days=None)`：
+`app/services/expiry.py` 的 `scan_agreement_expiry(session, today=None)` 同一入口先跑
+`run_reminders(session, today)`，再跑到期挂起：
 
-- 协议到期前 30 天内，只为已通过同组织/在职校验的 owner_staff_id 生成一条提醒记录
-  （渠道、类型、到期日三者唯一，同日重跑不重复）；
+- 只在 `valid_to == today + 30`（恰好 30 天前）且状态 active、未软删时，为已通过同组织/在职校验的
+  owner_staff_id 生成一条 `channel_reminders` 记录（渠道、类型、到期日三者唯一，重跑不重复，漏跑不补发）；
 - 协议到期当天（valid_to 等于 today）且渠道方为 active 时置为 suspended，并写审计日志；
 - 状态写为条件更新：`WHERE id=? AND status='active' AND deleted_at IS NULL`，协议行同时以
   `WHERE version=:expected` 递增版本；两处 rowcount 都必须为 1，任一为 0 就回滚 savepoint，
@@ -245,8 +246,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：144 passed（SQLite 内存库）
-- pytest-pg16.log：144 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：146 passed（SQLite 内存库）
+- pytest-pg16.log：146 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

@@ -11,14 +11,14 @@ collecting ... collected 12 items
 tests/test_expiry.py::test_expiry_day_scan_suspends_channel PASSED       [  8%]
 tests/test_expiry.py::test_scan_is_idempotent_on_the_same_day PASSED     [ 16%]
 tests/test_expiry.py::test_stale_writer_loses_the_conditional_update PASSED [ 25%]
-tests/test_expiry.py::test_thirty_day_window_creates_owner_reminder PASSED [ 33%]
-tests/test_expiry.py::test_reminder_not_sent_outside_window PASSED       [ 41%]
-tests/test_expiry.py::test_suspended_channel_is_not_counted_twice PASSED [ 50%]
-tests/test_expiry.py::test_worker_entry_point_returns_counts PASSED      [ 58%]
-tests/test_expiry.py::test_expiry_job_marks_suspended_on_expiry_day PASSED [ 66%]
-tests/test_expiry.py::test_reminder_30_days_before_expiry_creates_notification PASSED [ 75%]
+tests/test_expiry.py::test_reminder_created_exactly_30_days_before_expiry PASSED [ 33%]
+tests/test_expiry.py::test_reminder_not_created_at_31_or_29_days PASSED  [ 41%]
+tests/test_expiry.py::test_reminder_is_idempotent PASSED                 [ 50%]
+tests/test_expiry.py::test_suspended_channel_is_not_counted_twice PASSED [ 58%]
+tests/test_expiry.py::test_worker_entry_point_returns_counts PASSED      [ 66%]
+tests/test_expiry.py::test_expiry_job_marks_suspended_on_expiry_day PASSED [ 75%]
 tests/test_expiry.py::test_expiry_suspends_on_valid_to_day PASSED        [ 83%]
 tests/test_expiry.py::test_expiry_not_suspended_one_day_before PASSED    [ 91%]
 tests/test_expiry.py::test_expiry_already_suspended_is_idempotent PASSED [100%]
 
-============================= 12 passed in 3.47s ==============================
+============================= 12 passed in 2.83s ==============================

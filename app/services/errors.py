@@ -20,6 +20,13 @@ class Conflict(DomainError):
     code = "conflict"
 
 
+class DuplicateUscc(DomainError):
+    """A live channel already owns this USCC (partial unique index)."""
+
+    status_code = 409
+    code = "DUPLICATE_USCC"
+
+
 class InvalidTransition(DomainError):
     status_code = 409
     code = "invalid_transition"

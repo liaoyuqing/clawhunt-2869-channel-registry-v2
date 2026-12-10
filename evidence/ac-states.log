@@ -6,21 +6,23 @@ AC1	owner_staff_id 同组织/在职校验	3 条通过	跨组织 422、幽灵 id 
 AC1	入口归一化：首尾空格/小写 → 201 且落库大写；坏校验位仍 422；唯一正式路径 /apply	4 条通过	test_surrounding_space_is_normalised / test_lowercase_input_normalised_to_upper / test_wrong_check_digit_is_422 / test_apply_endpoint_path	evidence/ac1-pytest.log
 AC1	纯标准库最小复现（6 码）	RESULT: PASS	min=RESULT: PASS cases=6 positive=3 negative=3	evidence/uscc-min.log
 AC1	纯标准库离线校验器（6 码 + 930 变异 + 4 公开）	RESULT: PASS	RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4, EXIT=0	evidence/uscc-offline.log
-AC2	协议到期当天扫描后渠道方为 suspended	全部通过	12 passed in 3.47s, EXIT=0	evidence/ac2-expiry.log
-AC2	到期扫描条件更新 rowcount=1，只置一次 suspended	test_expiry_job_marks_suspended_on_expiry_day	12 passed in 3.47s, EXIT=0	evidence/ac2-expiry.log
-AC2	到期前 30 天生成提醒且幂等（重复扫描不新增）	test_reminder_30_days_before_expiry_creates_notification	12 passed in 3.47s, EXIT=0	evidence/ac2-expiry.log
-AC3	非 channel_manager 调用审核接口返回 403	全部通过	13 passed in 2.60s, EXIT=0	evidence/ac3-rbac.log
-AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	9 passed in 2.45s, EXIT=0	evidence/ac4-can-submit.log
-范围	状态机与审计日志	全部通过	11 passed in 3.23s, EXIT=0	evidence/scope-state-machine.log
+AC2	协议到期当天扫描后渠道方为 suspended	全部通过	12 passed in 2.83s, EXIT=0	evidence/ac2-expiry.log
+AC2	到期扫描条件更新 rowcount=1，只置一次 suspended	test_expiry_job_marks_suspended_on_expiry_day	12 passed in 2.83s, EXIT=0	evidence/ac2-expiry.log
+AC2	恰好到期前 30 天生成 expiry_30d 提醒，31/29 天不生成	3 条通过	test_reminder_created_exactly_30_days_before_expiry / test_reminder_not_created_at_31_or_29_days / test_reminder_is_idempotent	evidence/ac2-expiry.log
+AC1	活动渠道 USCC 部分唯一索引，重复提交 409 DUPLICATE_USCC，软删可复用	3 条通过	test_duplicate_uscc_returns_409 / test_duplicate_uscc_case_insensitive_returns_409 / test_soft_deleted_uscc_can_be_reused	evidence/ac1-pytest.log
+整体	完整依赖锁定 requirements.lock.txt	30 个包	pip install -r requirements.lock.txt	requirements.lock.txt
+AC3	非 channel_manager 调用审核接口返回 403	全部通过	13 passed in 4.08s, EXIT=0	evidence/ac3-rbac.log
+AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	9 passed in 2.38s, EXIT=0	evidence/ac4-can-submit.log
+范围	状态机与审计日志	全部通过	11 passed in 2.95s, EXIT=0	evidence/scope-state-machine.log
 范围	suspended 可由 terminate 直接转到 terminated，条件更新冲突时 409	2 条通过	test_state_machine_suspended_to_terminated / test_suspended_terminate_rowcount_guard	evidence/scope-state-machine.log
-范围	合作协议有效期与单条 upsert	全部通过	9 passed in 3.04s, EXIT=0	evidence/scope-agreement.log
-范围	协议 version：stale 409、并发两次终止只生效一次	6 条中含 2 条 version	9 passed in 3.04s, EXIT=0	evidence/scope-agreement.log
-范围	签名头与服务端角色查表（401/403/409）	全部通过	21 passed in 2.85s, EXIT=0	evidence/scope-signature.log
-范围	query 规范化：合法/乱序 200，改值/增删 401	21 条中含 5 条 query	21 passed in 2.85s, EXIT=0	evidence/scope-signature.log
-范围	nonce 幂等只缓存 2xx：2xx 重放同 body + X-Idempotent-Replay，4xx 重试 409 replayed_status	2 条用例	21 passed in 2.85s, EXIT=0	evidence/scope-signature.log
-范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 0.72s, EXIT=0	evidence/scope-key-lifecycle.log
+范围	合作协议有效期与单条 upsert	全部通过	9 passed in 2.26s, EXIT=0	evidence/scope-agreement.log
+范围	协议 version：stale 409、并发两次终止只生效一次	6 条中含 2 条 version	9 passed in 2.26s, EXIT=0	evidence/scope-agreement.log
+范围	签名头与服务端角色查表（401/403/409）	全部通过	21 passed in 2.86s, EXIT=0	evidence/scope-signature.log
+范围	query 规范化：合法/乱序 200，改值/增删 401	21 条中含 5 条 query	21 passed in 2.86s, EXIT=0	evidence/scope-signature.log
+范围	nonce 幂等只缓存 2xx：2xx 重放同 body + X-Idempotent-Replay，4xx 重试 409 replayed_status	2 条用例	21 passed in 2.86s, EXIT=0	evidence/scope-signature.log
+范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 1.26s, EXIT=0	evidence/scope-key-lifecycle.log
 范围	资质上传按魔数判定类型、10 MiB 上限、只落 key 与 sha256	3 条通过	test_upload_rejects_non_pdf_magic / test_upload_rejects_oversize / test_upload_stores_sha256_not_bytes	evidence/scope-upload-signature.log
 范围	签名统一入口 verify_actor_signature 用 hmac.compare_digest；nonce UNIQUE(actor_id,nonce)	2 条通过	test_signature_compare_is_constant_time / test_nonce_unique_per_actor	evidence/scope-upload-signature.log
 范围	自包含状态机/到期/RBAC 内核	3 正 1 反	pending_review approve channel_manager -> (True, 'active') | active scan_expiry system -> (True, 'suspended') | active submit_report staff -> (True, 'allowed') | pending_review approve staff -> (False, '403 role channel_manager is required')	evidence/core-kernel.log
-整体	SQLite 全量用例	全部通过	144 passed in 18.89s, EXIT=0	evidence/pytest-sqlite.log
-整体	PostgreSQL 16.16 全量用例	全部通过	144 passed in 233.37s	evidence/pytest-pg16.log
+整体	SQLite 全量用例	全部通过	146 passed in 16.16s, EXIT=0	evidence/pytest-sqlite.log
+整体	PostgreSQL 16.16 全量用例	全部通过	146 passed in 258.91s	evidence/pytest-pg16.log

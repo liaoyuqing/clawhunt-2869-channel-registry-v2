@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -98,13 +99,38 @@ def test_uscc_valid_value_is_stored_verbatim(manager, application_payload, sessi
     assert channel is not None and channel.uscc == good and len(channel.uscc) == 18
 
 
-def test_duplicate_uscc_conflicts(manager, application_payload) -> None:
+def test_duplicate_uscc_returns_409(manager, application_payload) -> None:
+    payload = application_payload()
+    assert manager.post("/api/ref/channels/apply", payload).status_code == 201
+    second = manager.post("/api/ref/channels/apply", payload)
+    assert second.status_code == 409
+    assert second.json()["code"] == "DUPLICATE_USCC"
+
+
+def test_duplicate_uscc_case_insensitive_returns_409(manager, application_payload) -> None:
+    payload = application_payload()
+    assert manager.post("/api/ref/channels/apply", payload).status_code == 201
+    variant = dict(payload, uscc=str(payload["uscc"]).lower())
+    second = manager.post("/api/ref/channels/apply", variant)
+    assert second.status_code == 409
+    assert second.json()["code"] == "DUPLICATE_USCC"
+
+
+def test_soft_deleted_uscc_can_be_reused(
+    manager, application_payload, session
+) -> None:
     payload = application_payload()
     first = manager.post("/api/ref/channels/apply", payload)
     assert first.status_code == 201
-    second = manager.post("/api/ref/channels/apply", payload)
-    assert second.status_code == 409
-    assert second.json()["code"] == "conflict"
+    session.execute(
+        update(Channel)
+        .where(Channel.id == uuid.UUID(first.json()["id"]))
+        .values(deleted_at=datetime.now(timezone.utc))
+        .execution_options(synchronize_session=False)
+    )
+    session.commit()
+    again = manager.post("/api/ref/channels/apply", payload)
+    assert again.status_code == 201, again.text
 
 
 def test_apply_requires_actor(client, application_payload) -> None:

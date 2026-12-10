@@ -59,7 +59,7 @@ def test_stale_writer_loses_the_conditional_update(make_channel, session) -> Non
     assert suspends == []
 
 
-def test_thirty_day_window_creates_owner_reminder(make_channel, session) -> None:
+def test_reminder_created_exactly_30_days_before_expiry(make_channel, session) -> None:
     today = date(2026, 12, 9)
     channel_id = make_channel(status="active", valid_to=today + timedelta(days=30))
     result = scan_agreement_expiry(session, today=today)
@@ -67,19 +67,29 @@ def test_thirty_day_window_creates_owner_reminder(make_channel, session) -> None
     assert result.suspended == 0
     reminder = session.scalars(select(ChannelReminder)).one()
     assert reminder.staff_id == "staff-1001"
-    assert reminder.kind == "agreement_expiry_30d"
+    assert reminder.kind == "expiry_30d"
     assert reminder.due_date == today + timedelta(days=30)
+    assert reminder.channel_id == uuid.UUID(channel_id)
     session.expire_all()
     assert session.get(Channel, uuid.UUID(channel_id)).status == "active"
+
+
+def test_reminder_not_created_at_31_or_29_days(make_channel, session) -> None:
+    today = date(2026, 12, 9)
+    make_channel(status="active", valid_to=today + timedelta(days=31))
+    make_channel(status="active", valid_to=today + timedelta(days=29))
+    result = scan_agreement_expiry(session, today=today)
+    assert result.reminders_created == 0
+    assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 0
+
+
+def test_reminder_is_idempotent(make_channel, session) -> None:
+    today = date(2026, 12, 9)
+    make_channel(status="active", valid_to=today + timedelta(days=30))
+    assert scan_agreement_expiry(session, today=today).reminders_created == 1
     again = scan_agreement_expiry(session, today=today)
     assert again.reminders_created == 0
     assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 1
-
-
-def test_reminder_not_sent_outside_window(make_channel, session) -> None:
-    today = date(2026, 12, 9)
-    make_channel(status="active", valid_to=today + timedelta(days=31))
-    assert scan_agreement_expiry(session, today=today).reminders_created == 0
 
 
 def test_suspended_channel_is_not_counted_twice(make_channel, session) -> None:
@@ -125,25 +135,6 @@ def test_expiry_job_marks_suspended_on_expiry_day(make_channel, session, monkeyp
     actions = session.scalars(select(ChannelAuditLog.action)).all()
     assert "agreement_expired_suspend" in actions
 
-
-def test_reminder_30_days_before_expiry_creates_notification(
-    make_channel, session, monkeypatch
-) -> None:
-    due = date.today() + timedelta(days=30)
-    channel_id = make_channel(status="active", valid_to=due)
-    first = _run_worker(monkeypatch, session)
-    assert first["reminders_created"] == 1
-    assert first["suspended"] == 0
-    reminder = session.scalars(select(ChannelReminder)).one()
-    assert reminder.kind == "agreement_expiry_30d"
-    assert reminder.due_date == due
-    assert reminder.staff_id == "staff-1001"
-    assert uuid.UUID(channel_id) == reminder.channel_id
-    second = _run_worker(monkeypatch, session)
-    assert second["reminders_created"] == 0
-    assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 1
-    session.expire_all()
-    assert session.get(Channel, uuid.UUID(channel_id)).status == "active"
 
 def test_expiry_suspends_on_valid_to_day(make_channel, session, monkeypatch) -> None:
     channel_id = make_channel(status="active", valid_to=date.today())

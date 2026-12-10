@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..config import get_settings
 from ..models import Channel, ChannelAgreement, ChannelReminder
 from . import audit, owners
 
-REMINDER_KIND = "agreement_expiry_30d"
+REMINDER_KIND = "expiry_30d"
+REMINDER_DAYS = 30
 
 
 class _LostRace(Exception):
@@ -25,7 +25,55 @@ class ExpiryScanResult:
     skipped: int = 0
 
 
-def _expire_channel(session: Session, channel: Channel, agreement: ChannelAgreement, today: date) -> bool:
+def run_reminders(session: Session, today: date | None = None) -> int:
+    """Create one expiry_30d reminder exactly 30 days before valid_to."""
+    today = today or date.today()
+    due = today + timedelta(days=REMINDER_DAYS)
+    rows = session.execute(
+        select(Channel, ChannelAgreement)
+        .join(ChannelAgreement, ChannelAgreement.channel_id == Channel.id)
+        .where(
+            Channel.status == "active",
+            Channel.deleted_at.is_(None),
+            ChannelAgreement.deleted_at.is_(None),
+            ChannelAgreement.valid_to == due,
+        )
+    ).all()
+    created = 0
+    for channel, agreement in rows:
+        if not channel.owner_staff_id:
+            continue
+        if not owners.owner_in_org(session, channel.org_id, channel.owner_staff_id):
+            continue
+        exists = session.scalar(
+            select(ChannelReminder.id).where(
+                ChannelReminder.channel_id == channel.id,
+                ChannelReminder.kind == REMINDER_KIND,
+                ChannelReminder.due_date == agreement.valid_to,
+            )
+        )
+        if exists is not None:
+            continue
+        session.add(
+            ChannelReminder(
+                channel_id=channel.id,
+                staff_id=channel.owner_staff_id,
+                kind=REMINDER_KIND,
+                due_date=agreement.valid_to,
+                sent_on=today,
+                org_id=channel.org_id,
+                site_id=channel.site_id,
+                created_by="system:expiry-scan",
+            )
+        )
+        created += 1
+    session.flush()
+    return created
+
+
+def _expire_channel(
+    session: Session, channel: Channel, agreement: ChannelAgreement, today: date
+) -> bool:
     """Conditional updates: only the writer with the current agreement version wins."""
     try:
         with session.begin_nested():
@@ -73,18 +121,11 @@ def _expire_channel(session: Session, channel: Channel, agreement: ChannelAgreem
 def scan_agreement_expiry(
     session: Session,
     today: date | None = None,
-    window_days: int | None = None,
 ) -> ExpiryScanResult:
-    """Remind owners before expiry and suspend channels on the expiry day.
-
-    Reminders are unique per (channel, kind, due_date); the suspension is a
-    conditional UPDATE guarded by status='active', so a second worker racing
-    on the same row gets rowcount 0 and records a skip instead of auditing a
-    duplicate transition.
-    """
+    """Run the 30-day reminder pass, then suspend every expired agreement."""
     today = today or date.today()
-    window = get_settings().reminder_window_days if window_days is None else window_days
     result = ExpiryScanResult()
+    result.reminders_created = run_reminders(session, today)
     rows = session.execute(
         select(Channel, ChannelAgreement)
         .join(ChannelAgreement, ChannelAgreement.channel_id == Channel.id)
@@ -92,45 +133,6 @@ def scan_agreement_expiry(
     ).all()
     for channel, agreement in rows:
         result.scanned += 1
-        days_left = (agreement.valid_to - today).days
-        if (
-            0 <= days_left <= window
-            and channel.owner_staff_id
-            and owners.owner_in_org(session, channel.org_id, channel.owner_staff_id)
-        ):
-            already = session.scalar(
-                select(ChannelReminder.id).where(
-                    ChannelReminder.channel_id == channel.id,
-                    ChannelReminder.kind == REMINDER_KIND,
-                    ChannelReminder.due_date == agreement.valid_to,
-                )
-            )
-            if already is None:
-                session.add(
-                    ChannelReminder(
-                        channel_id=channel.id,
-                        staff_id=channel.owner_staff_id,
-                        kind=REMINDER_KIND,
-                        due_date=agreement.valid_to,
-                        sent_on=today,
-                        org_id=channel.org_id,
-                        site_id=channel.site_id,
-                        created_by="system:expiry-scan",
-                    )
-                )
-                audit.record(
-                    session,
-                    channel_id=channel.id,
-                    action="agreement_expiry_reminder",
-                    from_status=channel.status,
-                    to_status=channel.status,
-                    reason=f"agreement expires on {agreement.valid_to}, {days_left} day(s) left",
-                    actor_id="system:expiry-scan",
-                    actor_role="system",
-                    org_id=channel.org_id,
-                    site_id=channel.site_id,
-                )
-                result.reminders_created += 1
         if agreement.valid_to <= today:
             if channel.status != "active":
                 result.skipped += 1

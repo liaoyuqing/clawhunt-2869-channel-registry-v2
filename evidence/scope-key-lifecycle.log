@@ -16,4 +16,4 @@ tests/test_key_lifecycle.py::test_rotation_issues_a_new_key_and_retires_the_old 
 tests/test_key_lifecycle.py::test_purge_removes_only_expired_nonces PASSED [ 85%]
 tests/test_key_lifecycle.py::test_purged_signature_still_cannot_be_replayed PASSED [100%]
 
-============================== 7 passed in 0.72s ==============================
+============================== 7 passed in 1.26s ==============================

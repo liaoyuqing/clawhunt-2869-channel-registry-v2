@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -56,12 +57,19 @@ class Channel(TimestampMixin, Base):
         ),
         Index("ix_ref_channel_status", "status"),
         Index("ix_ref_channel_owner", "owner_staff_id"),
+        Index(
+            "uq_channel_uscc_active",
+            "uscc",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+            sqlite_where=text("deleted_at IS NULL"),
+        ),
     )
 
     channel_no: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     partner_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    uscc: Mapped[str] = mapped_column(String(18), nullable=False, unique=True)
+    uscc: Mapped[str] = mapped_column(String(18), nullable=False)
     contact_name: Mapped[str] = mapped_column(String(64), nullable=False)
     contact_phone: Mapped[str] = mapped_column(String(32), nullable=False)
     intent_note: Mapped[str] = mapped_column(Text, nullable=False)
@@ -131,9 +139,9 @@ class ChannelAuditLog(TimestampMixin, Base):
 
 
 class ChannelReminder(TimestampMixin, Base):
-    __tablename__ = "ref_channel_reminder"
+    __tablename__ = "channel_reminders"
     __table_args__ = (
-        UniqueConstraint("channel_id", "kind", "due_date", name="uq_ref_reminder_daily"),
+        UniqueConstraint("channel_id", "kind", "due_date", name="uq_channel_reminder_window"),
     )
 
     channel_id: Mapped[uuid.UUID] = mapped_column(

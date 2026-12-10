@@ -35,7 +35,6 @@ def upgrade() -> None:
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("channel_no", name="uq_ref_channel_no"),
-        sa.UniqueConstraint("uscc", name="uq_ref_channel_uscc"),
         sa.CheckConstraint(
             "status IN ('pending_review','active','suspended','rejected','terminated')",
             name="ck_ref_channel_status",

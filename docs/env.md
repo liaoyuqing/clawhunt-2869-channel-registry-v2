@@ -25,7 +25,6 @@ All configuration comes from environment variables; there is no default key.
 | REF_ORG_ID / REF_SITE_ID | seed | org/site UUID attached to seeded actors |
 | APP_ACTOR_KEYS | seed only | JSON object actor_id -> secret (or {role, secret}); seed_actors.py refuses to run without it |
 | APP_ACTOR_SECRET / APP_ACTOR_KEY_ID | CLI only | used by scripts/sign_request.py; never committed |
-| REMINDER_WINDOW_DAYS | optional | agreement reminder window, default 30 |
 
 Signing keys live in `ref_actor_key`; rotate with `scripts/rotate_actor_key.py --actor X`
 and purge nonces with `scripts/purge_nonces.py` (cron every 10 minutes is enough).

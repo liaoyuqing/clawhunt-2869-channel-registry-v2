@@ -15,7 +15,6 @@ class Settings:
     database_url: str
     org_id: uuid.UUID
     site_id: uuid.UUID
-    reminder_window_days: int = 30
 
 
 def get_settings() -> Settings:
@@ -26,5 +25,4 @@ def get_settings() -> Settings:
         ),
         org_id=_uuid_env("REF_ORG_ID", "11111111-1111-1111-1111-111111111111"),
         site_id=_uuid_env("REF_SITE_ID", "22222222-2222-2222-2222-222222222222"),
-        reminder_window_days=int(os.getenv("REMINDER_WINDOW_DAYS", "30")),
     )
