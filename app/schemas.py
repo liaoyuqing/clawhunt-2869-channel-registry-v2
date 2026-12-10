@@ -91,6 +91,13 @@ class CanSubmitReportOut(BaseModel):
     channel_id: uuid.UUID
     status: str
     can_submit_report: bool
+    reason_code: str | None = None
+
+
+class ReportAcceptedOut(BaseModel):
+    channel_id: uuid.UUID
+    status: str
+    accepted: bool
 
 
 class LicenseUploadOut(BaseModel):

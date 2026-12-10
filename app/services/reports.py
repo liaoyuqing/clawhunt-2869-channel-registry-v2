@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from ..models import Channel
 
-from .channels import can_submit_report as _can_submit_status
+from .channels import ReportGate
+from .channels import report_gate as _status_gate
 
 
 def _as_uuid(channel_id: uuid.UUID | str) -> uuid.UUID:
@@ -19,15 +20,16 @@ def _as_uuid(channel_id: uuid.UUID | str) -> uuid.UUID:
 
 
 # imports
-#   from app.models import Channel (this module); caller:
-#   from app.services.reports import can_submit_report
-def can_submit_report(session: Session, channel_id: uuid.UUID | str) -> bool:
-    """A referral report may only be filed by an active channel.
-
-    Suspended and terminated channels are rejected; so are applications that
-    were never approved (pending_review / rejected) and soft-deleted rows.
-    """
+#   from app.models import Channel (this module); from app.services.channels
+#   import ReportGate / report_gate; caller: app.api.ref_channels
+def report_gate(session: Session, channel_id: uuid.UUID | str) -> ReportGate:
+    """Resolve the row first (404), then hand it to the explicit status table."""
     channel = session.get(Channel, _as_uuid(channel_id))
     if channel is None or channel.deleted_at is not None:
-        return False
-    return _can_submit_status(channel.status)
+        return ReportGate(False, 404, "CHANNEL_NOT_FOUND", "channel not found")
+    return _status_gate(channel.status)
+
+
+def can_submit_report(session: Session, channel_id: uuid.UUID | str) -> bool:
+    """Boolean view of the gate, kept for the eligibility endpoint and tests."""
+    return report_gate(session, channel_id).allowed

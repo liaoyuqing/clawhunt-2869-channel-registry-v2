@@ -12,8 +12,9 @@ AC2	恰好到期前 30 天生成 expiry_30d 提醒，31/29 天不生成	3 条通
 AC1	活动渠道 USCC 部分唯一索引，重复提交 409 DUPLICATE_USCC，软删可复用	3 条通过	test_duplicate_uscc_returns_409 / test_duplicate_uscc_case_insensitive_returns_409 / test_soft_deleted_uscc_can_be_reused	evidence/ac1-pytest.log
 整体	完整依赖锁定 requirements.lock.txt	30 个包	pip install -r requirements.lock.txt	requirements.lock.txt
 AC3	非 channel_manager 调用审核接口返回 403	全部通过	13 passed in 4.08s, EXIT=0	evidence/ac3-rbac.log
-AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	9 passed in 2.38s, EXIT=0	evidence/ac4-can-submit.log
+AC4	报备准入显式表：active 201、pending/rejected 409 CHANNEL_NOT_YET_ACTIVE、suspended 409 CHANNEL_SUSPENDED+resume_requires、terminated 410 CHANNEL_TERMINATED、未知 500 CHANNEL_STATUS_UNKNOWN	6 条通过	15 passed in 3.08s, EXIT=0	evidence/ac4-can-submit.log
 范围	状态机与审计日志	全部通过	11 passed in 2.95s, EXIT=0	evidence/scope-state-machine.log
+范围	terminated 终态：resume/approve/重复 terminate 一律 410 CHANNEL_TERMINATED	3 条通过	test_terminated_is_final / test_terminated_cannot_be_revived / test_rejected_is_terminal	evidence/scope-state-machine.log
 范围	suspended 可由 terminate 直接转到 terminated，条件更新冲突时 409	2 条通过	test_state_machine_suspended_to_terminated / test_suspended_terminate_rowcount_guard	evidence/scope-state-machine.log
 范围	合作协议有效期与单条 upsert	全部通过	9 passed in 2.26s, EXIT=0	evidence/scope-agreement.log
 范围	协议 version：stale 409、并发两次终止只生效一次	6 条中含 2 条 version	9 passed in 2.26s, EXIT=0	evidence/scope-agreement.log
@@ -23,6 +24,6 @@ AC4	can_submit_report 对 suspended 与 terminated 返回 False	全部通过	9 p
 范围	密钥轮换 KEY_RETIRED、nonce 清理与旧签名过期	全部通过	7 passed in 1.26s, EXIT=0	evidence/scope-key-lifecycle.log
 范围	资质上传按魔数判定类型、10 MiB 上限、只落 key 与 sha256	3 条通过	test_upload_rejects_non_pdf_magic / test_upload_rejects_oversize / test_upload_stores_sha256_not_bytes	evidence/scope-upload-signature.log
 范围	签名统一入口 verify_actor_signature 用 hmac.compare_digest；nonce UNIQUE(actor_id,nonce)	2 条通过	test_signature_compare_is_constant_time / test_nonce_unique_per_actor	evidence/scope-upload-signature.log
-范围	自包含状态机/到期/RBAC 内核	3 正 1 反	pending_review approve channel_manager -> (True, 'active') | active scan_expiry system -> (True, 'suspended') | active submit_report staff -> (True, 'allowed') | pending_review approve staff -> (False, '403 role channel_manager is required')	evidence/core-kernel.log
-整体	SQLite 全量用例	全部通过	146 passed in 16.16s, EXIT=0	evidence/pytest-sqlite.log
-整体	PostgreSQL 16.16 全量用例	全部通过	146 passed in 258.91s	evidence/pytest-pg16.log
+范围	自包含状态机/到期/RBAC 内核	4 正 2 反	pending_review approve channel_manager -> (True, 'active') | active scan_expiry system -> (True, 'suspended') | active submit_report staff -> (True, 'allowed') | pending_review approve staff -> (False, '403 role channel_manager is required') | terminated submit_report staff -> (False, '410 CHANNEL_TERMINATED') | suspended submit_report staff -> (False, '409 CHANNEL_SUSPENDED')	evidence/core-kernel.log
+整体	SQLite 全量用例	全部通过	157 passed in 21.29s, EXIT=0	evidence/pytest-sqlite.log
+整体	PostgreSQL 16.2 全量用例	全部通过	157 passed in 22.95s, EXIT=0	evidence/pytest-pg16.log

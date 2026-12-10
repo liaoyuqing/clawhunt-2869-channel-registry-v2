@@ -32,6 +32,23 @@ class InvalidTransition(DomainError):
     code = "invalid_transition"
 
 
+class ChannelTerminated(DomainError):
+    """A terminated channel is final: every later state change is rejected."""
+
+    status_code = 410
+    code = "CHANNEL_TERMINATED"
+
+
+class ReportRejected(DomainError):
+    """AC4 refusal: the gate row supplies both the status and the reason code."""
+
+    def __init__(self, gate: object) -> None:
+        super().__init__(f"report submission refused: {gate.code}")  # type: ignore[attr-defined]
+        self.status_code = gate.status_code  # type: ignore[attr-defined]
+        self.code = gate.code  # type: ignore[attr-defined]
+        self.extra = dict(gate.extra)  # type: ignore[attr-defined]
+
+
 class OwnerStaffNotInOrg(DomainError):
     status_code = 422
     code = "OWNER_STAFF_NOT_IN_ORG"

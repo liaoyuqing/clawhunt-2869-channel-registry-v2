@@ -1,23 +1,11 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- <venv>
-hypothesis profile 'default'
-metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.4.2', 'pluggy': '1.7.0'}, 'Plugins': {'hypothesis': '6.170.27', 'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'timeout': '2.3.1', 'xdist': '3.6.1', 'schemathesis': '4.35.0', 'Faker': '40.69.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': '<local-path>'}
-rootdir: <workspace>_r15
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0
+rootdir: E:\AI�ӵ�\Clawhunt-2\tools\_tmp\r-2869
 configfile: pytest.ini
 plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collecting ... collected 11 items
+collected 11 items
 
-tests/test_state_machine.py::test_suspend_resume_roundtrip PASSED        [  9%]
-tests/test_state_machine.py::test_pending_channel_cannot_be_suspended PASSED [ 18%]
-tests/test_state_machine.py::test_terminate_requires_reason_and_stores_settle_flag PASSED [ 27%]
-tests/test_state_machine.py::test_terminated_is_final PASSED             [ 36%]
-tests/test_state_machine.py::test_reason_is_mandatory[/suspend] PASSED   [ 45%]
-tests/test_state_machine.py::test_reason_is_mandatory[/resume] PASSED    [ 54%]
-tests/test_state_machine.py::test_reason_is_mandatory[/terminate] PASSED [ 63%]
-tests/test_state_machine.py::test_state_machine_suspended_to_terminated PASSED [ 72%]
-tests/test_state_machine.py::test_suspended_terminate_rowcount_guard PASSED [ 81%]
-tests/test_state_machine.py::test_pending_review_rejection_sets_rejected PASSED [ 90%]
-tests/test_state_machine.py::test_rejected_is_terminal PASSED            [100%]
+tests\test_state_machine.py ...........                                  [100%]
 
-============================= 11 passed in 2.95s ==============================
+============================= 11 passed in 2.83s ==============================

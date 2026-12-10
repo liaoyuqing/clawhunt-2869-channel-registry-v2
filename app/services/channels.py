@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from dataclasses import dataclass
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +14,7 @@ from ..schemas import AgreementIn, ChannelApplyIn
 from ..security import Actor
 from . import audit, owners
 from .errors import (
+    ChannelTerminated,
     Conflict,
     DuplicateUscc,
     InvalidTransition,
@@ -32,7 +34,9 @@ TERMINAL: frozenset[str] = frozenset({"rejected", "terminated"})
 
 
 def assert_transition(status: str, action: str) -> str:
-    """Return the next status; terminal or unknown transitions raise."""
+    """Return the next status; terminated rows are final at 410, rejected at 409."""
+    if status == "terminated":
+        raise ChannelTerminated(f"channel {status} is final: action {action} is rejected")
     if status in TERMINAL:
         raise InvalidTransition(f"status {status} is terminal")
     target = TRANSITIONS.get((status, action))
@@ -41,12 +45,37 @@ def assert_transition(status: str, action: str) -> str:
     return target
 
 
-REPORTABLE_STATUSES: frozenset[str] = frozenset({"active"})
+@dataclass(frozen=True)
+class ReportGate:
+    """One row of the explicit report-admission table; allowed is the only positive."""
+
+    allowed: bool
+    status_code: int = 200
+    code: str = "OK"
+    detail: str = "channel is active"
+    extra: tuple[tuple[str, str], ...] = ()
+
+
+SUBMIT_GATES: dict[str, ReportGate] = {
+    "active": ReportGate(True),
+    "pending_review": ReportGate(False, 409, "CHANNEL_NOT_YET_ACTIVE"),
+    "rejected": ReportGate(False, 409, "CHANNEL_NOT_YET_ACTIVE"),
+    "suspended": ReportGate(
+        False, 409, "CHANNEL_SUSPENDED", "channel is suspended", (("resume_requires", "review"),)
+    ),
+    "terminated": ReportGate(False, 410, "CHANNEL_TERMINATED"),
+}
+UNKNOWN_GATE = ReportGate(False, 500, "CHANNEL_STATUS_UNKNOWN")
+
+
+def report_gate(status: str) -> ReportGate:
+    """Fail closed: an unmapped status is a server fault, never an allow."""
+    return SUBMIT_GATES.get(status, UNKNOWN_GATE)
 
 
 def can_submit_report(status: str) -> bool:
-    """AC4 requires suspended and terminated to be False, so active is the only entry."""
-    return status in REPORTABLE_STATUSES
+    """AC4: only an active channel may file a report."""
+    return report_gate(status).allowed
 
 
 class _LostRace(Exception):

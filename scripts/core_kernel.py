@@ -13,6 +13,8 @@ CASES = (
     ("active", "scan_expiry", "system", C, C),
     ("active", "submit_report", "staff", C, C),
     ("pending_review", "approve", "staff", C, C),
+    ("terminated", "submit_report", "staff", C, C),
+    ("suspended", "submit_report", "staff", C, C),
 )
 for status, action, role, today, expires_on in CASES:
     print(status, action, role, "->", core(status, action, role, today, expires_on))

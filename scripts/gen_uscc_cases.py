@@ -28,7 +28,7 @@ def main() -> int:
         assert code[:2] in ("91", "92") and code[2:8].isdigit(), code
         got = check_digit(code[:17]) == code[17]
         ok = ok and got
-        print(f"code={code} expect=True got={got}")
+        print(f"code={code} expect=True got={got} reason=none")
     for parent in positives:
         expected = check_digit(parent[:17])
         provided = CHARSET[(CHARSET.index(expected) + 1) % len(CHARSET)]

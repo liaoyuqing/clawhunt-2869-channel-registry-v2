@@ -1,6 +1,6 @@
-code=91330100225QH3F09B expect=True got=True
-code=91440300MN07MUPJFM expect=True got=True
-code=91350100QCEW659BP2 expect=True got=True
+code=91330100225QH3F09B expect=True got=True reason=none
+code=91440300MN07MUPJFM expect=True got=True reason=none
+code=91350100QCEW659BP2 expect=True got=True reason=none
 code=91330100225QH3F09C expect=False got=False reason=check_digit
 code=91440300MN07MUPJFN expect=False got=False reason=check_digit
 code=91350100QCEW659BP3 expect=False got=False reason=check_digit

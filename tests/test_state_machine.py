@@ -61,7 +61,8 @@ def test_terminated_is_final(make_channel, manager) -> None:
             f"/api/admin/ref/channels/{channel_id}/{action}",
             {"reason": "尝试恢复合作"},
         )
-        assert response.status_code == 409
+        assert response.status_code == 410
+        assert response.json()["code"] == "CHANNEL_TERMINATED"
 
 
 @pytest.mark.parametrize("path", ["/suspend", "/resume", "/terminate"])
@@ -95,8 +96,8 @@ def test_state_machine_suspended_to_terminated(make_channel, manager, session) -
         f"/api/admin/ref/channels/{channel_id}/terminate",
         {"reason": "重复终止应被拒绝"},
     )
-    assert again.status_code == 409
-    assert again.json()["code"] == "invalid_transition"
+    assert again.status_code == 410
+    assert again.json()["code"] == "CHANNEL_TERMINATED"
 
 
 def test_suspended_terminate_rowcount_guard(make_channel, manager, session) -> None:

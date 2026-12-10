@@ -7,10 +7,16 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..schemas import CanSubmitReportOut, ChannelApplyIn, ChannelOut, LicenseUploadOut
+from ..schemas import (
+    CanSubmitReportOut,
+    ChannelApplyIn,
+    ChannelOut,
+    LicenseUploadOut,
+    ReportAcceptedOut,
+)
 from ..security import Actor, current_actor
 from ..services import channels, reports, uploads
-from ..services.errors import UploadTooLarge, UsccInvalid
+from ..services.errors import ReportRejected, UploadTooLarge, UsccInvalid
 from ..uscc import UsccError, validate_uscc
 
 router = APIRouter(prefix="/api/ref/channels", tags=["ref-channels"])
@@ -56,8 +62,25 @@ def report_eligibility(
     channel_id: uuid.UUID, session: DbSession, actor: ActorDep
 ) -> CanSubmitReportOut:
     channel = channels.get_channel(session, channel_id)
+    gate = reports.report_gate(session, channel.id)
     return CanSubmitReportOut(
         channel_id=channel.id,
         status=channel.status,
-        can_submit_report=reports.can_submit_report(session, channel.id),
+        can_submit_report=gate.allowed,
+        reason_code=None if gate.allowed else gate.code,
     )
+
+
+@router.post(
+    "/{channel_id}/reports", response_model=ReportAcceptedOut, status_code=status.HTTP_201_CREATED
+)
+def submit_report(
+    channel_id: uuid.UUID, session: DbSession, actor: ActorDep
+) -> ReportAcceptedOut:
+    # The gate table decides the refusal status: 409 not-yet-active / suspended,
+    # 410 terminated, 500 unknown; only an active channel gets a 201.
+    channel = channels.get_channel(session, channel_id)
+    gate = reports.report_gate(session, channel.id)
+    if not gate.allowed:
+        raise ReportRejected(gate)
+    return ReportAcceptedOut(channel_id=channel.id, status=channel.status, accepted=True)

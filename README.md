@@ -150,14 +150,25 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 | POST | `/api/admin/ref/channels/{id}/terminate` | channel_manager | active 或 suspended 转 terminated，含 `settle_after_termination` |
 | PUT | `/api/admin/ref/channels/{id}/agreement` | channel_manager | 上传协议文件 key 与有效期，单渠道单条 |
 | GET | `/api/ref/channels/{id}/report-eligibility` | 任意已签名主体 | 返回 `can_submit_report` 结果 |
+| POST | `/api/ref/channels/{id}/reports` | 任意已签名主体 | 报备准入：仅 active 返回 201 accepted=true；其余状态按下表显式拒绝，未知状态 500 |
 
-状态迁移（其余组合一律 409，code 为 invalid_transition）：
+状态迁移（其余组合一律 409，code 为 invalid_transition；terminated 例外，见下）：
 
 ```
 pending_review --approve--> active        pending_review --reject--> rejected
 active --suspend--> suspended             suspended --resume--> active
-active 或 suspended --terminate--> terminated（终态）
+active 或 suspended --terminate--> terminated（终态，后续任何迁移 410 CHANNEL_TERMINATED）
 ```
+
+报备准入是显式表 `SUBMIT_GATES`（`app/services/channels.py`），未命中即 500，不默认放行：
+
+| 状态 | 结果 | HTTP | code | 附加字段 |
+| --- | --- | --- | --- | --- |
+| active | 允许 | 201 | - | accepted=true |
+| pending_review / rejected | 拒绝 | 409 | CHANNEL_NOT_YET_ACTIVE | - |
+| suspended | 拒绝 | 409 | CHANNEL_SUSPENDED | resume_requires=review |
+| terminated | 拒绝 | 410 | CHANNEL_TERMINATED | - |
+| 其他/未知 | 拒绝 | 500 | CHANNEL_STATUS_UNKNOWN | - |
 
 ## 7. USCC 校验
 
@@ -234,7 +245,8 @@ python -m app.tasks.expiry_worker --once
   签名比较使用 `hmac.compare_digest`，避免时序侧信道。
 - 协议记录带 `version`：上传或修改协议时递增；终止请求可带 `agreement_version`，与库中不一致
   返回 409 `STALE_VERSION`，并发两次终止只有第一次生效。
-- 报备模块调用 `can_submit_report(session, channel_id)`，suspended 与 terminated 返回 False。
+- 报备模块调用 `can_submit_report(session, channel_id)`（布尔视图）或 `report_gate`（带状态码与
+  reason_code 的完整视图）；只有 active 为 True，suspended 409、terminated 410、未知 500。
 - 附件只存对象存储 key 与 SHA-256（license_file_key、license_sha256、file_key），本模块不落二进制；上传前按魔数白名单判定 PDF/PNG/JPEG/ZIP 并限制 10 MiB，storage_key 只允许 `org_id/32hex.ext` 且必须落在上传根目录内。
 
 ## 10. 数据约定
@@ -246,8 +258,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：151 passed（SQLite 内存库）
-- pytest-pg16.log：151 passed（PostgreSQL 16.2）
+- pytest-sqlite.log：157 passed（SQLite 内存库）
+- pytest-pg16.log：157 passed（PostgreSQL 16.2）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

@@ -76,6 +76,8 @@ def create_app() -> FastAPI:
         index = getattr(exc, "index", None)
         if index is not None:
             content["index"] = index
+        for key, value in getattr(exc, "extra", {}).items():
+            content[key] = value
         return JSONResponse(
             status_code=exc.status_code,
             content=content,
