@@ -4,9 +4,10 @@ import uuid
 from datetime import date, timedelta
 
 from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
 
 from app.models import Channel, ChannelAgreement, ChannelAuditLog, ChannelReminder
-from app.services.expiry import scan_agreement_expiry
+from app.services.expiry import run_reminders, scan_agreement_expiry
 
 
 def test_expiry_day_scan_suspends_channel(make_channel, session) -> None:
@@ -90,6 +91,17 @@ def test_reminder_is_idempotent(make_channel, session) -> None:
     again = scan_agreement_expiry(session, today=today)
     assert again.reminders_created == 0
     assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 1
+
+
+def test_run_reminders_commits_and_reruns_to_one_row(make_channel, session, engine) -> None:
+    today = date(2026, 12, 9)
+    make_channel(status="active", valid_to=today + timedelta(days=30))
+    assert run_reminders(session, today) == 1
+    with Session(engine) as observer:
+        assert observer.scalar(select(func.count()).select_from(ChannelReminder)) == 1
+    assert run_reminders(session, today) == 0
+    with Session(engine) as observer:
+        assert observer.scalar(select(func.count()).select_from(ChannelReminder)) == 1
 
 
 def test_suspended_channel_is_not_counted_twice(make_channel, session) -> None:

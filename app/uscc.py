@@ -18,8 +18,8 @@ CHARSET = "0123456789ABCDEFGHJKLMNPQRTUWXY"
 assert len(CHARSET) == 31
 USCC_CHECK_CHARS = CHARSET
 # One weight for each of the 17 body positions; position 18 is the check digit.
-# GB 32100-2016 第 5 章：W_i = 3^(i-1) mod 31，校验码 = (31 − Σ W_i·c_i mod 31) mod 31，
-# 字符集 31 位，排除 I/O/S/V/Z（易与 1/0/5/B/2 混淆）；权重表按 17 个正文字符计。
+# GB 32100-2016 校验码：check = (31 - (sum(W[i] * c[i] for i in range(17)) % 31)) % 31
+# W = (1, 3, 9, 27, ...) 共 17 个元素，W[i] = 3**i mod 31；字符集 31 位，排除 I/O/S/V/Z
 USCC_WEIGHTS = (1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28)  # 17 个
 
 

@@ -53,29 +53,43 @@ def build_storage_key(org_id: uuid.UUID, suffix: str) -> tuple[str, Path]:
     return storage_key, storage_target(storage_key)
 
 
-def store_license_upload(
-    session: Session, channel: Channel, data: bytes
+def _intake(
+    channel: Channel, data: bytes, allowed: tuple[str, ...] | None
 ) -> dict[str, object]:
-    """Validate one upload and persist metadata only (key + SHA-256)."""
+    """Sniff, cap and key one document; the shared gate for every upload."""
     if len(data) > MAX_UPLOAD_BYTES:
-        raise UploadTooLarge("licence file exceeds the 10 MiB limit")
+        raise UploadTooLarge("document exceeds the 10 MiB limit")
     sniffed = sniff_magic(data)
     if sniffed is None:
-        raise UnsupportedMedia("licence file must be a PDF, PNG, JPEG or ZIP document")
+        raise UnsupportedMedia("document must be a PDF, PNG, JPEG or ZIP file")
     suffix, content_type = sniffed
-    digest = hashlib.sha256(data).hexdigest()
+    if allowed is not None and suffix not in allowed:
+        raise UnsupportedMedia(f"document must be one of {', '.join(allowed)}")
     storage_key, _target = build_storage_key(channel.org_id, suffix)
-    channel.license_file_key = storage_key
-    channel.license_sha256 = digest
-    channel.license_byte_size = len(data)
-    channel.license_content_type = content_type
-    session.commit()
     return {
         "storage_key": storage_key,
-        "sha256": digest,
+        "sha256": hashlib.sha256(data).hexdigest(),
         "byte_size": len(data),
         "content_type": content_type,
     }
+
+
+def store_license_upload(
+    session: Session, channel: Channel, data: bytes
+) -> dict[str, object]:
+    """Validate one licence upload and persist metadata only (key + SHA-256)."""
+    stored = _intake(channel, data, None)
+    channel.license_file_key = str(stored["storage_key"])
+    channel.license_sha256 = str(stored["sha256"])
+    channel.license_byte_size = int(stored["byte_size"])  # type: ignore[arg-type]
+    channel.license_content_type = str(stored["content_type"])
+    session.commit()
+    return stored
+
+
+def store_agreement_upload(channel: Channel, data: bytes) -> dict[str, object]:
+    """Accept only a PDF for the signed agreement; return key + digest."""
+    return _intake(channel, data, (".pdf",))
 
 
 def sniff_magic(data: bytes) -> tuple[str, str] | None:

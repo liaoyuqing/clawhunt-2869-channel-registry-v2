@@ -40,29 +40,12 @@ class TerminateIn(StatusChangeIn):
     agreement_version: int | None = Field(default=None, ge=1)
 
 
-class AgreementIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    file_key: str = Field(min_length=3, max_length=256)
-    valid_from: date
-    valid_to: date
-    signed_on: date | None = None
-
-    @model_validator(mode="after")
-    def _range(self) -> "AgreementIn":
-        if self.valid_to < self.valid_from:
-            raise ValueError("valid_to must not be earlier than valid_from")
-        return self
-
-
-class AgreementOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    file_key: str
-    valid_from: date
-    valid_to: date
-    signed_on: date | None
-    version: int
+class AgreementUploadOut(BaseModel):
+    channel_id: uuid.UUID
+    effective_from: date
+    effective_to: date
+    storage_key: str
+    days_to_expiry: int
 
 
 class ChannelOut(BaseModel):

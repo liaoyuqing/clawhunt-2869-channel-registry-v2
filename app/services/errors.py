@@ -75,6 +75,13 @@ class InvalidStorageKey(DomainError):
     code = "STORAGE_KEY_UNSAFE"
 
 
+class AgreementRangeInvalid(DomainError):
+    """effective_to must be strictly later than effective_from."""
+
+    status_code = 422
+    code = "AGREEMENT_RANGE_INVALID"
+
+
 class UsccInvalid(DomainError):
     """Entry-level USCC rejection: 422 with a machine-readable position."""
 

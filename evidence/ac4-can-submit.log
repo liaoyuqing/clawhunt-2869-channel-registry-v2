@@ -9,4 +9,4 @@ collected 15 items
 tests\test_can_submit_report.py .........                                [ 60%]
 tests\test_report_gate.py ......                                         [100%]
 
-============================= 15 passed in 3.08s ==============================
+============================= 15 passed in 2.97s ==============================

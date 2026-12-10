@@ -4,13 +4,12 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..schemas import (
-    AgreementIn,
-    AgreementOut,
+    AgreementUploadOut,
     ChannelListOut,
     ChannelOut,
     ChannelReviewIn,
@@ -96,12 +95,26 @@ def terminate_channel(
     )
 
 
-@router.put("/{channel_id}/agreement", response_model=AgreementOut)
-def put_agreement(
-    channel_id: uuid.UUID, payload: AgreementIn, session: DbSession, actor: ManagerDep
-) -> AgreementOut:
-    agreement = channels.upsert_agreement(session, channel_id, payload, actor)
-    return AgreementOut.model_validate(agreement)
+@router.put("/{channel_id}/agreement", response_model=AgreementUploadOut)
+async def put_agreement(
+    channel_id: uuid.UUID,
+    session: DbSession,
+    actor: ManagerDep,
+    file: Annotated[UploadFile, File()],
+    effective_from: Annotated[date, Form()],
+    effective_to: Annotated[date, Form()],
+) -> AgreementUploadOut:
+    # ManagerDep rejects staff and org_admin before the body is parsed (403).
+    agreement = channels.upsert_agreement(
+        session, channel_id, await file.read(), effective_from, effective_to, actor
+    )
+    return AgreementUploadOut(
+        channel_id=agreement.channel_id,
+        effective_from=agreement.valid_from,
+        effective_to=agreement.valid_to,
+        storage_key=agreement.file_key,
+        days_to_expiry=(agreement.valid_to - date.today()).days,
+    )
 
 
 @router.delete("/{channel_id}", status_code=status.HTTP_204_NO_CONTENT)

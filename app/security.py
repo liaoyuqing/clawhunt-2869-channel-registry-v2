@@ -86,7 +86,11 @@ async def verify_actor_signature(
     dependency, so the signature always covers method, path, canonical query,
     body hash, timestamp and nonce.
     """
-    raw = await request.body()
+    # _BodyBuffer stores the exact bytes before the form parser consumes the
+    # stream; fall back to request.body() when the app runs without it.
+    raw = getattr(request.state, "raw_body", None)
+    if raw is None:
+        raw = await request.body()
     digest = body_sha256(raw)
     expected = build_signature(
         signing_secret,

@@ -26,7 +26,12 @@ class ExpiryScanResult:
 
 
 def run_reminders(session: Session, today: date | None = None) -> int:
-    """Create one expiry_30d reminder exactly 30 days before valid_to."""
+    """Create one expiry_30d reminder exactly 30 days before valid_to.
+
+    The pass commits on its own, so a reminder survives a caller rollback;
+    rerunning it is safe because (channel_id, kind, due_date) is unique and
+    an existing row is skipped before insert.
+    """
     today = today or date.today()
     due = today + timedelta(days=REMINDER_DAYS)
     rows = session.execute(
@@ -67,7 +72,7 @@ def run_reminders(session: Session, today: date | None = None) -> int:
             )
         )
         created += 1
-    session.flush()
+    session.commit()
     return created
 
 

@@ -148,7 +148,7 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 | POST | `/api/admin/ref/channels/{id}/suspend` | channel_manager | active 转 suspended，必填原因 |
 | POST | `/api/admin/ref/channels/{id}/resume` | channel_manager | suspended 转 active，必填原因 |
 | POST | `/api/admin/ref/channels/{id}/terminate` | channel_manager | active 或 suspended 转 terminated，含 `settle_after_termination` |
-| PUT | `/api/admin/ref/channels/{id}/agreement` | channel_manager | 上传协议文件 key 与有效期，单渠道单条 |
+| PUT | `/api/admin/ref/channels/{id}/agreement` | channel_manager | multipart 上传协议 PDF（`effective_from`、`effective_to`），区间必须严格递增否则 422 AGREEMENT_RANGE_INVALID；仅 active/suspended 可签，terminated 410；单渠道单条，version 递增并写审计 agreement_updated |
 | GET | `/api/ref/channels/{id}/report-eligibility` | 任意已签名主体 | 返回 `can_submit_report` 结果 |
 | POST | `/api/ref/channels/{id}/reports` | 任意已签名主体 | 报备准入：仅 active 返回 201 accepted=true；其余状态按下表显式拒绝，未知状态 500 |
 
@@ -203,7 +203,8 @@ python scripts/core_kernel.py
 ## 8. 到期提醒与自动暂停
 
 `app/services/expiry.py` 的 `scan_agreement_expiry(session, today=None)` 同一入口先跑
-`run_reminders(session, today)`，再跑到期挂起：
+`run_reminders(session, today)`，再跑到期挂起。`run_reminders` 自己 `session.commit()`，
+提醒不依赖调用方事务；同一 (channel_id, kind, due_date) 已存在时跳过，重跑仍只有一条：
 
 - 只在 `valid_to == today + 30`（恰好 30 天前）且状态 active、未软删时，为已通过同组织/在职校验的
   owner_staff_id 生成一条 `channel_reminders` 记录（渠道、类型、到期日三者唯一，重跑不重复，漏跑不补发）；
@@ -258,8 +259,9 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：157 passed（SQLite 内存库）
-- pytest-pg16.log：157 passed（PostgreSQL 16.2）
+- pytest-sqlite.log：161 passed（SQLite 内存库）
+- pytest-pg16.log：161 passed（PostgreSQL 16.2）
+- scope-agreement.log：12 passed（协议 multipart 上传、manager 403、terminated 410、区间 422）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

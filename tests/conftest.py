@@ -23,6 +23,8 @@ from tests.uscc_factory import make_valid
 
 ORG_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
 SITE_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
+# Only the leading bytes are sniffed, so a PDF header is enough for uploads.
+DEMO_PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 
 # Roles live in ref_actor, never in the request. Secrets are generated for each
 # test session with secrets.token_hex; no key material is stored in the repo.
@@ -110,6 +112,34 @@ def actors(session):
         rows[actor_id] = row
     session.commit()
     return rows
+
+
+def encode_multipart(
+    fields: dict[str, str],
+    filename: str,
+    content: bytes,
+    content_type: str = "application/pdf",
+) -> tuple[bytes, str]:
+    """Build the exact multipart body so the signature covers the real bytes."""
+    boundary = "----ref" + secrets.token_hex(8)
+    chunks: list[bytes] = []
+    for name, value in fields.items():
+        chunks.append(
+            (
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
+                f"\r\n\r\n{value}\r\n"
+            ).encode("utf-8")
+        )
+    chunks.append(
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file";'
+            f' filename="{filename}"\r\nContent-Type: {content_type}\r\n\r\n'
+        ).encode("utf-8")
+        + content
+        + b"\r\n"
+    )
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
 
 
 class SignedApi:
@@ -203,6 +233,21 @@ class SignedApi:
     def put(self, path: str, payload: Any | None = None, **signing: Any) -> Any:
         return self.request("PUT", path, payload=payload, **signing)
 
+    def put_multipart(
+        self,
+        path: str,
+        fields: dict[str, str],
+        content: bytes,
+        filename: str = "agreement.pdf",
+        **signing: Any,
+    ) -> Any:
+        """PUT one multipart document; the signature covers the exact body."""
+        body, content_type = encode_multipart(fields, filename, content)
+        raw_path, _, query = path.partition("?")
+        headers = self.headers("PUT", raw_path, body, query=query, **signing)
+        headers["Content-Type"] = content_type
+        return self._client.put(raw_path, content=body, headers=headers)
+
 
 @pytest.fixture()
 def manager(client, actors) -> SignedApi:
@@ -272,14 +317,10 @@ def make_channel(manager, application_payload):
             )
             assert rt.status_code == 200, rt.text
         if valid_to is not None:
-            ra = manager.put(
+            ra = manager.put_multipart(
                 f"/api/admin/ref/channels/{channel_id}/agreement",
-                {
-                    "file_key": "agreements/demo-2026.pdf",
-                    "valid_from": "2026-01-01",
-                    "valid_to": valid_to.isoformat(),
-                    "signed_on": "2026-01-01",
-                },
+                {"effective_from": "2026-01-01", "effective_to": valid_to.isoformat()},
+                DEMO_PDF,
             )
             assert ra.status_code == 200, ra.text
         return channel_id

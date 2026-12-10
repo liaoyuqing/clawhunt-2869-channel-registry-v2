@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import Channel, ChannelAgreement, ChannelQualificationReview
-from ..schemas import AgreementIn, ChannelApplyIn
+from ..schemas import ChannelApplyIn
 from ..security import Actor
-from . import audit, owners
+from . import audit, owners, uploads
 from .errors import (
+    AgreementRangeInvalid,
     ChannelTerminated,
     Conflict,
     DuplicateUscc,
@@ -332,12 +333,25 @@ def terminate(
 def upsert_agreement(
     session: Session,
     channel_id: uuid.UUID,
-    payload: AgreementIn,
+    data: bytes,
+    effective_from: date,
+    effective_to: date,
     actor: Actor,
 ) -> ChannelAgreement:
+    """Store the signed agreement PDF and its validity window (one row per channel).
+
+    The window must be strictly increasing. The file passes the same
+    magic-number whitelist as every upload and is accepted only as a PDF;
+    the generated key is checked before the path is resolved. Every accepted
+    call bumps the row version and writes one agreement_updated audit event,
+    so terminate can still detect a stale version.
+    """
     channel = get_channel(session, channel_id)
     if channel.status == "terminated":
-        raise Conflict("a terminated channel cannot sign a new agreement")
+        raise ChannelTerminated("a terminated channel cannot sign a new agreement")
+    if effective_to <= effective_from:
+        raise AgreementRangeInvalid("effective_to must be later than effective_from")
+    stored = uploads.store_agreement_upload(channel, data)
     agreement = session.scalar(
         select(ChannelAgreement).where(
             ChannelAgreement.channel_id == channel.id,
@@ -352,18 +366,18 @@ def upsert_agreement(
             created_by=actor.user_id,
         )
         session.add(agreement)
-    agreement.file_key = payload.file_key
-    agreement.valid_from = payload.valid_from
-    agreement.valid_to = payload.valid_to
-    agreement.signed_on = payload.signed_on
+    agreement.file_key = str(stored["storage_key"])
+    agreement.valid_from = effective_from
+    agreement.valid_to = effective_to
+    agreement.signed_on = date.today()
     agreement.version = 1 if agreement.version is None else agreement.version + 1
     audit.record(
         session,
         channel_id=channel.id,
-        action="agreement_upsert",
+        action="agreement_updated",
         from_status=channel.status,
         to_status=channel.status,
-        reason=f"agreement {payload.valid_from}..{payload.valid_to}",
+        reason=f"agreement {effective_from}..{effective_to}",
         actor_id=actor.user_id,
         actor_role=actor.role,
         request_id=actor.request_id,
