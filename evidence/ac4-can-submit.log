@@ -6,13 +6,16 @@ rootdir: <workspace>_r15
 configfile: pytest.ini
 plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collecting ... collected 6 items
+collecting ... collected 9 items
 
-tests/test_can_submit_report.py::test_blocked_statuses_cannot_submit[suspended] PASSED [ 16%]
-tests/test_can_submit_report.py::test_blocked_statuses_cannot_submit[terminated] PASSED [ 33%]
-tests/test_can_submit_report.py::test_active_channel_can_submit PASSED   [ 50%]
-tests/test_can_submit_report.py::test_unapproved_and_unknown_channels_cannot_submit PASSED [ 66%]
-tests/test_can_submit_report.py::test_eligibility_endpoint_mirrors_function PASSED [ 83%]
-tests/test_can_submit_report.py::test_can_submit_report_false_for_rejected PASSED [100%]
+tests/test_can_submit_report.py::test_blocked_statuses_cannot_submit[suspended] PASSED [ 11%]
+tests/test_can_submit_report.py::test_blocked_statuses_cannot_submit[terminated] PASSED [ 22%]
+tests/test_can_submit_report.py::test_active_channel_can_submit PASSED   [ 33%]
+tests/test_can_submit_report.py::test_unapproved_and_unknown_channels_cannot_submit PASSED [ 44%]
+tests/test_can_submit_report.py::test_eligibility_endpoint_mirrors_function PASSED [ 55%]
+tests/test_can_submit_report.py::test_can_submit_report_false_for_rejected PASSED [ 66%]
+tests/test_can_submit_report.py::test_can_submit_report_false_for_suspended PASSED [ 77%]
+tests/test_can_submit_report.py::test_can_submit_report_false_for_terminated PASSED [ 88%]
+tests/test_can_submit_report.py::test_can_submit_report_true_for_active PASSED [100%]
 
-============================== 6 passed in 2.31s ==============================
+============================== 9 passed in 2.14s ==============================

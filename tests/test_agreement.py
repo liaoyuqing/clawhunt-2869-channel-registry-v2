@@ -58,21 +58,35 @@ def test_terminated_channel_cannot_sign_agreement(make_channel, manager) -> None
     assert response.status_code == 409
 
 
-def test_admin_list_filters(make_channel, manager) -> None:
+def test_list_filters_status(make_channel, manager) -> None:
     active_id = make_channel(status="active", valid_to=date(2026, 12, 31))
-    pending_id = make_channel()
-    by_status = manager.get("/api/admin/ref/channels", params={"status": "pending_review"})
-    assert [item["id"] for item in by_status.json()["items"]] == [pending_id]
-    by_window = manager.get(
+    make_channel()
+    body = manager.get("/api/admin/ref/channels", params={"status": "active"}).json()
+    assert [item["id"] for item in body["items"]] == [active_id]
+
+
+def test_list_filters_partner_type(make_channel, manager) -> None:
+    make_channel(status="active", partner_type="agency")
+    referrer_id = make_channel(status="active", partner_type="referrer")
+    body = manager.get("/api/admin/ref/channels", params={"partner_type": "referrer"}).json()
+    assert [item["id"] for item in body["items"]] == [referrer_id]
+
+
+def test_list_filters_owner_staff_id(make_channel, manager) -> None:
+    make_channel(status="active", owner_staff_id="staff-1001")
+    other_id = make_channel(status="active", owner_staff_id="staff-2002")
+    body = manager.get("/api/admin/ref/channels", params={"owner_staff_id": "staff-2002"}).json()
+    assert [item["id"] for item in body["items"]] == [other_id]
+
+
+def test_list_filters_agreement_expiry_range(make_channel, manager) -> None:
+    in_range_id = make_channel(status="active", valid_to=date(2026, 12, 31))
+    make_channel(status="active", valid_to=date(2027, 6, 30))
+    body = manager.get(
         "/api/admin/ref/channels",
         params={"agreement_valid_to_from": "2026-12-01", "agreement_valid_to_to": "2026-12-31"},
-    )
-    assert [item["id"] for item in by_window.json()["items"]] == [active_id]
-    by_owner = manager.get(
-        "/api/admin/ref/channels",
-        params={"owner_staff_id": "staff-1001", "partner_type": "agency"},
-    )
-    assert by_owner.json()["total"] == 2
+    ).json()
+    assert [item["id"] for item in body["items"]] == [in_range_id]
 
 
 def test_terminate_with_stale_agreement_version_is_409(make_channel, manager, session) -> None:

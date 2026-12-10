@@ -43,3 +43,17 @@ def test_can_submit_report_false_for_rejected(make_channel, session, manager) ->
     )
     assert rejected.status_code == 200
     assert can_submit_report(session, uuid.UUID(channel_id)) is False
+
+def test_can_submit_report_false_for_suspended(make_channel, session) -> None:
+    channel_id = make_channel(status="suspended")
+    assert can_submit_report(session, uuid.UUID(channel_id)) is False
+
+
+def test_can_submit_report_false_for_terminated(make_channel, session) -> None:
+    channel_id = make_channel(status="terminated")
+    assert can_submit_report(session, uuid.UUID(channel_id)) is False
+
+
+def test_can_submit_report_true_for_active(make_channel, session) -> None:
+    channel_id = make_channel(status="active")
+    assert can_submit_report(session, uuid.UUID(channel_id)) is True
