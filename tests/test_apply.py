@@ -62,23 +62,30 @@ def test_apply_handles_robustness_edges(manager, application_payload) -> None:
             assert "exactly 18" in body["detail"], label
 
 
-def test_uscc_with_surrounding_space_is_422(manager, application_payload, session) -> None:
+def test_surrounding_space_is_normalised(manager, application_payload, session) -> None:
     good = FROZEN_CASES[0][1]
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=f" {good} "))
-    assert response.status_code == 422, response.text
-    body = response.json()
-    assert body["code"] == "USCC_FORMAT_INVALID"
-    assert body["index"] == 0
-    assert session.scalar(select(func.count()).select_from(Channel)) == 0
+    assert response.status_code == 201, response.text
+    assert response.json()["uscc"] == good
+    channel = session.scalar(select(Channel).where(Channel.uscc == good))
+    assert channel is not None and channel.uscc == good
 
 
-def test_uscc_lowercase_is_422(manager, application_payload, session) -> None:
+def test_lowercase_input_normalised_to_upper(manager, application_payload, session) -> None:
     good = FROZEN_CASES[1][1]
     response = manager.post("/api/ref/channels/apply", application_payload(uscc=good.lower()))
+    assert response.status_code == 201, response.text
+    assert response.json()["uscc"] == good
+    channel = session.scalar(select(Channel).where(Channel.uscc == good))
+    assert channel is not None and channel.uscc == good and channel.uscc.isupper()
+
+
+def test_wrong_check_digit_is_422(manager, application_payload, session) -> None:
+    bad = FROZEN_CASES[3][1]
+    response = manager.post("/api/ref/channels/apply", application_payload(uscc=bad))
     assert response.status_code == 422, response.text
-    body = response.json()
-    assert body["code"] == "USCC_FORMAT_INVALID"
-    assert body["index"] == 0
+    assert response.json()["code"] == "USCC_CHECK_DIGIT_INVALID"
+    assert response.json()["index"] == 17
     assert session.scalar(select(func.count()).select_from(Channel)) == 0
 
 
@@ -149,7 +156,7 @@ def test_same_org_owner_is_accepted_and_audited(session, manager, application_pa
 
 def test_create_channel_invalid_uscc_422_with_index(manager, application_payload, session) -> None:
     response = manager.post(
-        "/api/ref/channels", application_payload(uscc="225QH3F09MN07MUPJ8")
+        "/api/ref/channels/apply", application_payload(uscc="225QH3F09MN07MUPJ8")
     )
     assert response.status_code == 422, response.text
     body = response.json()

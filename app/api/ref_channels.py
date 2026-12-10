@@ -19,23 +19,20 @@ DbSession = Annotated[Session, Depends(get_db)]
 ActorDep = Annotated[Actor, Depends(current_actor)]
 
 
-@router.post("", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
+@router.post("/apply", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
 def create_channel(payload: ChannelApplyIn, session: DbSession, actor: ActorDep) -> ChannelOut:
-    # Strict 18-position check at the edge: no strip, no case folding. The
-    # request value is persisted exactly as sent, so an illegal spelling is
-    # rejected instead of being normalised into a different subject.
+    # Canonical form at the edge: trim surrounding blanks, fold to upper case,
+    # then validate. The canonical value is stored, so one subject has one row
+    # no matter how the caller spells the 18 characters.
+    canonical = payload.uscc.strip().upper()
     try:
-        validate_uscc(payload.uscc)
+        validate_uscc(canonical)
     except UsccError as exc:
         raise UsccInvalid(str(exc), code=exc.code, index=exc.index) from exc
-    channel = channels.create_application(session, payload, actor)
+    channel = channels.create_application(
+        session, payload.model_copy(update={"uscc": canonical}), actor
+    )
     return ChannelOut.model_validate(channel)
-
-
-@router.post("/apply", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
-def apply_channel(payload: ChannelApplyIn, session: DbSession, actor: ActorDep) -> ChannelOut:
-    """Alias kept for the original AC1 path."""
-    return create_channel(payload, session, actor)
 
 
 @router.post("/{channel_id}/license-file", response_model=LicenseUploadOut)

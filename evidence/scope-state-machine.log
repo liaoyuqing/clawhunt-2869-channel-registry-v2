@@ -20,4 +20,4 @@ tests/test_state_machine.py::test_suspended_terminate_rowcount_guard PASSED [ 81
 tests/test_state_machine.py::test_pending_review_rejection_sets_rejected PASSED [ 90%]
 tests/test_state_machine.py::test_rejected_is_terminal PASSED            [100%]
 
-============================= 11 passed in 2.61s ==============================
+============================= 11 passed in 3.23s ==============================

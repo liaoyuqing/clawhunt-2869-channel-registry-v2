@@ -22,4 +22,4 @@ tests/test_review_rbac.py::test_reject_moves_to_rejected_and_blocks_second_revie
 tests/test_review_rbac.py::test_review_requires_reason PASSED            [ 92%]
 tests/test_review_rbac.py::test_review_requires_channel_manager_role_403 PASSED [100%]
 
-============================= 13 passed in 3.12s ==============================
+============================= 13 passed in 2.60s ==============================

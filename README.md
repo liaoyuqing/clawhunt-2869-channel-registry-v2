@@ -8,7 +8,7 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 实现的渠道方全生命周�
 
 | 能力 | 位置 |
 | --- | --- |
-| 渠道方自助申请（USCC 18 位与校验位） | `POST /api/ref/channels`（别名 `/apply`）与 `app/api/ref_channels.py` |
+| 渠道方自助申请（USCC 18 位与校验位） | `POST /api/ref/channels/apply` 与 `app/api/ref_channels.py` |
 | 管理端筛选列表 | `GET /api/admin/ref/channels` |
 | 资质审核（approve / reject） | `POST /api/admin/ref/channels/{id}/review` |
 | 暂停 / 恢复 / 终止 | `POST .../suspend`、`/resume`、`/terminate` |
@@ -47,7 +47,7 @@ migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
 migrations/versions/0009_uscc_charset_check.py
-tests/                        142 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 到期边界 3 条 + 端点与角色 2 条 + 列表筛选 4 条 + can_submit 3 条）
+tests/                        144 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 2 类 + 归一化与路径 4 条 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 到期边界 3 条 + 端点与角色 2 条 + 列表筛选 4 条 + can_submit 3 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/verify_uscc_standalone.py  34 行零依赖校验（交叉核对权重）
@@ -112,7 +112,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，142 条）：
+测试三种跑法（均 EXIT=0，144 条）：
 
 ```
 python -m pytest tests -q
@@ -133,7 +133,7 @@ python -m pytest tests -q
 
 AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_cases(seed=20260909)` 生成（模块常量），
 `tests/test_apply.py` 直接读取，不依赖随机脚本执行。3 个正例由种子 20260909 随机生成，
-3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：用同一算法重算校验位后再换成另一合法字符）；字符集外 Z、17 位截断、小写、首尾空格是单独的边界用例，不属于 AC1 反例，均 422（服务端不做隐式归一化），
+3 个反例分别由同序号正例派生并记录 `derived_from` / `mutation_rule`（均为 `check_digit`：用同一算法重算校验位后再换成另一合法字符）；字符集外 Z、17 位截断是单独的边界用例（均 422）；小写与首尾空格在入口归一化后接受（201，落库大写），不属于 AC1 反例，
 生成脚本只用于说明夹具来源并复现。
 `pytest.ini` 已关闭缓存目录，仓库不留 `__pycache__` 与 `.pytest_cache`。
 
@@ -141,7 +141,7 @@ AC1 的 6 个码由 `tests/fixtures/uscc_cases.py` 在导入时调用 `generate_
 
 | 方法 | 路径 | 角色 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/api/ref/channels`（别名 `/apply`） | 任意已签名主体 | 申请；USCC 校验位错误返回 422 带 index；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
+| POST | `/api/ref/channels/apply` | 任意已签名主体 | 申请；入口 strip+upper 后校验，USCC 校验位错误返回 422 带 index；owner_staff_id 必须同组织在职，否则 422 OWNER_STAFF_NOT_IN_ORG |
 | POST | `/api/ref/channels/{id}/license-file` | 任意已签名主体 | 资质文件上传：按魔数只接受 PDF（%PDF-）与 DOCX（PK\x03\x04），>10 MiB 返回 413 PAYLOAD_TOO_LARGE，其余类型 415 UNSUPPORTED_MEDIA_TYPE；只落生成的 key、sha256 与字节数 |
 | GET | `/api/admin/ref/channels` | 任意已签名主体 | 按 status / partner_type / owner_staff_id / 协议到期区间筛选 |
 | POST | `/api/admin/ref/channels/{id}/review` | channel_manager | approve 转 active，reject 转 rejected，写资质审核记录；非 channel_manager 403 FORBIDDEN_ROLE |
@@ -165,9 +165,9 @@ active 或 suspended --terminate--> terminated（终态）
 `1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28`，`CHARSET` 是 31 个校验字符
 `0123456789ABCDEFGHJKLMNPQRTUWXY`（不含 I、O、S、V、Z）；`USCC_CHECK_CHARS` 是它的兼容别名，`assert len(CHARSET) == 31` 在导入时执行。权重只作用于 18 位代码的前 17 位，
 第 18 位是校验码本身、不参与加权，因此权重表长度是 17 而不是 18。
-校验在入口 `POST /api/ref/channels/apply` 执行，不做 strip / upper：长度≠18 或含字符集外字符（含小写、空格）返回 422
+校验在入口 `POST /api/ref/channels/apply` 执行：先 strip 首尾空白并转大写，再校验；归一后长度≠18 或含字符集外字符（含内部空格、连字符、全角）返回 422
 `{"code":"USCC_FORMAT_INVALID","index":n}`（n 为第一个非法位）；校验位不符返回 422
-`{"code":"USCC_CHECK_DIGIT_INVALID","index":17}`；通过后请求值原样入库。
+`{"code":"USCC_CHECK_DIGIT_INVALID","index":17}`；通过后按大写规范形入库，同一主体的不同大小写写法落到同一行。
 
 公开样例对拍（期望值来自公开登记/标准示例，不是本仓库计算的结果）：
 
@@ -245,8 +245,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：142 passed（SQLite 内存库）
-- pytest-pg16.log：142 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：144 passed（SQLite 内存库）
+- pytest-pg16.log：144 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

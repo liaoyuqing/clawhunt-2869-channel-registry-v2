@@ -21,4 +21,4 @@ tests/test_expiry.py::test_expiry_suspends_on_valid_to_day PASSED        [ 83%]
 tests/test_expiry.py::test_expiry_not_suspended_one_day_before PASSED    [ 91%]
 tests/test_expiry.py::test_expiry_already_suspended_is_idempotent PASSED [100%]
 
-============================= 12 passed in 3.21s ==============================
+============================= 12 passed in 3.47s ==============================

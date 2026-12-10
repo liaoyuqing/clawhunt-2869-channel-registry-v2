@@ -20,11 +20,9 @@ from tests.uscc_factory import generate_cases
 FROZEN_CASES = generate_cases(seed=20260909)["frozen"]
 
 # Robustness only: these are NOT AC1 negatives (not check-digit-only, 18-char,
-# in-charset codes). They exercise length, charset, casing and whitespace; the
-# server rejects each one instead of normalising it into a valid subject.
+# in-charset codes). They exercise the length and charset checks after the
+# entry point has trimmed surrounding blanks and folded the value to upper case.
 EDGE_CASES: tuple[tuple[str, str, int, str], ...] = (
     ("edge-charset-z", "FQCEW6Z9BPQD60FWTD", 422, "charset_outside"),
     ("edge-truncated-17", "EJ7BG7FWWUHF6PL71", 422, "truncated_17"),
-    ("edge-lowercase", "fqcew659bpqd60fwtd", 422, "lowercase_rejected"),
-    ("edge-space", " EJ7BG7FWWUHF6PL71K ", 422, "surrounding_space_rejected"),
 )
