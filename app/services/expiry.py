@@ -131,7 +131,7 @@ def scan_agreement_expiry(
                     site_id=channel.site_id,
                 )
                 result.reminders_created += 1
-        if days_left <= 0:
+        if agreement.valid_to <= today:
             if channel.status != "active":
                 result.skipped += 1
                 continue

@@ -47,7 +47,7 @@ migrations/versions/0006_audit_request_id.py
 migrations/versions/0007_nonce_idempotency.py
 migrations/versions/0008_upload_nonce_unique.py
 migrations/versions/0009_uscc_charset_check.py
-tests/                        139 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 端点与角色 2 条 + 列表筛选 4 条 + can_submit 3 条）
+tests/                        142 条用例（导入时生成 3 正例 / 3 反例 + 4 个公开样例 + 边界 4 类 + 密钥生命周期 + 协议版本并发 + 上传/签名 5 条 + 字符集/大小写 4 条 + 状态机终态 3 条 + 到期边界 3 条 + 端点与角色 2 条 + 列表筛选 4 条 + can_submit 3 条）
 tests/fixtures/uscc_cases.py  冻结的 USCC 用例与公开样例
 scripts/verify_uscc_min.py     30 行自包含校验器（3 正 3 反，仅标准库）
 scripts/verify_uscc_standalone.py  34 行零依赖校验（交叉核对权重）
@@ -112,7 +112,7 @@ python scripts/verify_uscc_offline.py
 
 ## 5. 测试
 
-测试三种跑法（均 EXIT=0，139 条）：
+测试三种跑法（均 EXIT=0，142 条）：
 
 ```
 python -m pytest tests -q
@@ -245,8 +245,8 @@ python -m app.tasks.expiry_worker --once
 
 evidence 目录下为真实运行日志：
 
-- pytest-sqlite.log：139 passed（SQLite 内存库）
-- pytest-pg16.log：139 passed（PostgreSQL 16.16）
+- pytest-sqlite.log：142 passed（SQLite 内存库）
+- pytest-pg16.log：142 passed（PostgreSQL 16.16）
 - uscc-min.log：最小复现 RESULT: PASS cases=6 positive=3 negative=3
 - uscc-offline.log：离线校验器 RESULT: PASS cases=6 positive=3 negative=3 mutations=930 public=4
 - ac1-apply.log：生成夹具 3×201 + 3×422（含 derived_from/rule），公开样例另 4×201

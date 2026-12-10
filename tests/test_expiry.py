@@ -144,3 +144,29 @@ def test_reminder_30_days_before_expiry_creates_notification(
     assert session.scalar(select(func.count()).select_from(ChannelReminder)) == 1
     session.expire_all()
     assert session.get(Channel, uuid.UUID(channel_id)).status == "active"
+
+def test_expiry_suspends_on_valid_to_day(make_channel, session, monkeypatch) -> None:
+    channel_id = make_channel(status="active", valid_to=date.today())
+    result = _run_worker(monkeypatch, session)
+    assert result["suspended"] == 1
+    session.expire_all()
+    assert session.get(Channel, uuid.UUID(channel_id)).status == "suspended"
+
+
+def test_expiry_not_suspended_one_day_before(make_channel, session, monkeypatch) -> None:
+    channel_id = make_channel(status="active", valid_to=date.today() + timedelta(days=1))
+    result = _run_worker(monkeypatch, session)
+    assert result["suspended"] == 0
+    session.expire_all()
+    assert session.get(Channel, uuid.UUID(channel_id)).status == "active"
+
+
+def test_expiry_already_suspended_is_idempotent(make_channel, session, monkeypatch) -> None:
+    make_channel(status="active", valid_to=date.today())
+    assert _run_worker(monkeypatch, session)["suspended"] == 1
+    second = _run_worker(monkeypatch, session)
+    assert second["suspended"] == 0 and second["skipped"] == 1
+    suspends = session.scalars(
+        select(ChannelAuditLog.action).where(ChannelAuditLog.action == "agreement_expired_suspend")
+    ).all()
+    assert len(suspends) == 1

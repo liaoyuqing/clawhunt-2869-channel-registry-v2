@@ -18,4 +18,4 @@ tests/test_agreement.py::test_list_filters_agreement_expiry_range PASSED [ 77%]
 tests/test_agreement.py::test_terminate_with_stale_agreement_version_is_409 PASSED [ 88%]
 tests/test_agreement.py::test_two_terminations_only_one_version_bump PASSED [100%]
 
-============================== 9 passed in 2.82s ==============================
+============================== 9 passed in 2.68s ==============================

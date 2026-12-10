@@ -14,4 +14,4 @@ tests/test_upload.py::test_upload_stores_sha256_not_bytes PASSED         [ 60%]
 tests/test_signature_safety.py::test_signature_compare_is_constant_time PASSED [ 80%]
 tests/test_signature_safety.py::test_nonce_unique_per_actor PASSED       [100%]
 
-============================== 5 passed in 1.42s ==============================
+============================== 5 passed in 1.38s ==============================
